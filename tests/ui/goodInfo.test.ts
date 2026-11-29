@@ -46,8 +46,8 @@ describe('goodInfo', () => {
     expect(goodInfo(withTech('turretMk2'), 'turretKit').stats).toBe('Builds a turret · range 3 · damage 9 · hits walkers & raiders');
   });
   it('drone kit, with research gate', () => {
-    expect(goodInfo(s0, 'droneKit').stats).toBe('Builds a drone pad · range 4 · damage 4 · hits flyers only · needs Drones research');
-    expect(goodInfo(withTech('drones'), 'droneKit').stats).toBe('Builds a drone pad · range 4 · damage 4 · hits flyers only');
+    expect(goodInfo(s0, 'droneKit').stats).toBe('Builds a drone pad · anti-air · hits flyers only · range 4 · damage 4 · needs Drones research');
+    expect(goodInfo(withTech('drones'), 'droneKit').stats).toBe('Builds a drone pad · anti-air · hits flyers only · range 4 · damage 4');
   });
   it('silo kit storage follows biggerSilo', () => {
     expect(goodInfo(s0, 'siloKit').stats).toBe('Builds a silo · +100 storage · HP 60');
@@ -65,7 +65,7 @@ describe('structureInfo (built tiles)', () => {
     expect(structureInfo(withTech('turretMk2'), 'turret', 40)).toBe('Turret · range 3 · damage 9 · hp 40/40');
   });
   it('drone pad and fence', () => {
-    expect(structureInfo(s0, 'drone', 20)).toBe('Drone pad · range 4 · damage 4 · hits flyers only · hp 20/20');
+    expect(structureInfo(s0, 'drone', 20)).toBe('Drone pad · anti-air · hits flyers only · range 4 · damage 4 · hp 20/20');
     expect(structureInfo(withTech('reinforcedFence'), 'fence', 30)).toBe('Fence · blocks walkers · hp 30/60');
   });
   it('farmhouse has no info line; silo shows its storage', () => {

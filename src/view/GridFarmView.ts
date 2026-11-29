@@ -80,7 +80,13 @@ export class GridFarmView implements FarmView {
       const y = Math.floor(i / w);
       const landing = inLandingZone(state.map, x, y);
       const glyph = tileGlyph(t, landing);
-      if (cell.textContent !== glyph) cell.textContent = glyph;
+      const pad = t.structure?.type === 'drone'; // drone pads hover (glyph in its own span so only it moves)
+      const span = cell.firstElementChild;
+      if (pad) {
+        if (!span || span.textContent !== glyph) cell.replaceChildren(h('span', { class: 'pad-glyph' }, glyph));
+      } else if (span || cell.textContent !== glyph) {
+        cell.textContent = glyph;
+      }
       cell.className = `tile tile-${t.kind}${landing ? ' tile-landing' : ''}${t.crop?.ready ? ' ready' : ''}${sel && sel.x === x && sel.y === y ? ' selected' : ''}${this.picked.has(i) ? ' picked' : ''}`;
     });
     this.overlay.render(w, height, battle);

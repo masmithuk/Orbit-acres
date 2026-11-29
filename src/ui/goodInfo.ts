@@ -33,7 +33,7 @@ export function goodInfo(state: GameState, good: GoodId): { flavour: string; sta
   } else if (good === 'turretKit') {
     stats = `Builds a turret · range ${turret.range} · damage ${turret.dmg! * m.turretDmgMult} · hits walkers & raiders`;
   } else if (good === 'droneKit') {
-    stats = `Builds a drone pad · range ${drone.range} · damage ${drone.dmg} · hits flyers only${gate(good)}`;
+    stats = `Builds a drone pad · anti-air · hits flyers only · range ${drone.range} · damage ${drone.dmg}${gate(good)}`;
   } else if (good === 'siloKit') {
     stats = `Builds a silo · +${perSiloCapacity(state)} storage · HP ${config.structures.silo.hp}`;
   } else if (good === 'repairKit') {
@@ -51,7 +51,7 @@ export function structureInfo(state: GameState, type: StructureType, hp: number)
     case 'fence': return `Fence · blocks walkers · ${tail}`;
     case 'turret': return `Turret · range ${turret.range} · damage ${turret.dmg! * m.turretDmgMult} · ${tail}`;
     case 'silo': return `Silo · +${perSiloCapacity(state)} storage · ${tail}`;
-    case 'drone': return `Drone pad · range ${drone.range} · damage ${drone.dmg} · hits flyers only · ${tail}`;
+    case 'drone': return `Drone pad · anti-air · hits flyers only · range ${drone.range} · damage ${drone.dmg} · ${tail}`;
     default: return '';
   }
 }
