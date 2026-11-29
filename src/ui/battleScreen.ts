@@ -14,10 +14,10 @@ export function createBattleBar(opts: {
   onSpeed(): void;
 }): BattleBar {
   const status = h('div', { class: 'battle-status', 'aria-live': 'polite' });
-  const speed = h('button', { class: 'battle-btn', onClick: opts.onSpeed }, '×1');
+  const speed = h('button', { class: 'battle-btn', 'data-testid': 'battle-speed', onClick: opts.onSpeed }, '×1');
   const flare = h('button', { class: 'battle-btn', onClick: () => opts.onPanic('flare') });
   const neighbour = h('button', { class: 'battle-btn', onClick: () => opts.onPanic('neighbour') });
-  const el = h('div', { class: 'battle-bar', role: 'region', 'aria-label': 'Battle' },
+  const el = h('div', { class: 'battle-bar', role: 'region', 'aria-label': 'Battle', 'data-testid': 'battle-bar' },
     status, h('div', { class: 'battle-btns' }, flare, neighbour, speed));
   return {
     el,

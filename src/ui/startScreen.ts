@@ -12,8 +12,8 @@ export function renderStartScreen(opts: {
     h('h1', null, 'Orbit Acres'),
     h('p', null, 'Farm the stars. Trade the harvest. Survive the aliens. Buy a ticket home.'),
     opts.notice ? h('p', { class: 'note' }, opts.notice) : null,
-    h('button', { class: 'sheet-btn', onClick: opts.onNew }, 'New run'),
-    opts.canContinue ? h('button', { class: 'sheet-btn', onClick: opts.onContinue }, 'Continue') : null,
+    h('button', { class: 'sheet-btn', 'data-testid': 'new-run', onClick: opts.onNew }, 'New run'),
+    opts.canContinue ? h('button', { class: 'sheet-btn', 'data-testid': 'continue', onClick: opts.onContinue }, 'Continue') : null,
     h('button', { class: 'sheet-btn secondary', onClick: opts.onLeaderboard }, 'Leaderboard'),
   );
 }

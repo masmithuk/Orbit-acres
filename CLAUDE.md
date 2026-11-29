@@ -8,7 +8,7 @@ Browser trading/farming game (TypeScript, Vite, Vitest, Playwright). No backend;
 - `npm run build` - typecheck + static build to `dist/`
 - `npx vitest run <file>` - focused unit test
 - `npm run check` - typecheck + eslint + vitest + playwright. Prints only failures, ends `CHECK PASS` / `CHECK FAIL`
-- e2e is skipped (prints SKIP) when `e2e/` has no specs or Playwright chromium is not installed
+- e2e is skipped (prints SKIP) when `e2e/` has no specs or neither Playwright chromium nor /usr/bin/google-chrome exists
 
 **Run `npm run check` before claiming anything is done.**
 

@@ -20,17 +20,17 @@ export function resultLines(state: GameState): string[] {
 }
 
 export function renderResults(state: GameState, opts: { note?: string; onContinue(): void }): HTMLElement {
-  return h('div', { class: 'modal', role: 'dialog' },
+  return h('div', { class: 'modal', role: 'dialog', 'data-testid': 'results' },
     h('h2', null, `Wave ${state.nextWave.index} results`),
     opts.note ? h('p', { class: 'note' }, opts.note) : null,
     ...resultLines(state).map((l) => h('p', { class: 'result-line' }, l)),
-    h('button', { class: 'sheet-btn', onClick: opts.onContinue }, 'Continue'),
+    h('button', { class: 'sheet-btn', 'data-testid': 'results-continue', onClick: opts.onContinue }, 'Continue'),
   );
 }
 
 export function renderEnd(state: GameState, opts: { onNew(): void; onLeaderboard(): void }): HTMLElement {
   const won = state.status === 'won';
-  return h('div', { class: 'modal', role: 'dialog' },
+  return h('div', { class: 'modal', role: 'dialog', 'data-testid': 'game-over' },
     h('h2', null, won ? 'You made it home!' : 'Game over'),
     h('p', null, won ? 'You bought a ticket home.' : state.lostReason === 'bankrupt' ? 'You went bankrupt.' : 'The farmhouse was destroyed.'),
     h('p', null, `Day ${state.day} · Score ${score(state)}`),

@@ -47,7 +47,7 @@ export function startApp(root: HTMLElement): void {
   const panel = h('div', { class: 'panel' });
   const toast = h('div', { class: 'toast', role: 'status', hidden: true });
   const overlay = h('div', { class: 'overlay', hidden: true });
-  const ff = h('button', { class: 'ff', onClick: () => doFastForward() }, 'Fast-forward ▶▶');
+  const ff = h('button', { class: 'ff', 'data-testid': 'ff', onClick: () => doFastForward() }, 'Fast-forward ▶▶');
   const battleBar = createBattleBar({
     onPanic: (kind) => {
       const r = apply(state, { type: 'panic', kind });

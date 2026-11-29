@@ -1,0 +1,72 @@
+import { expect, test } from '@playwright/test';
+
+test('smoke: play a short run, survive a wave, reload and continue', async ({ page }) => {
+  await page.goto('/?seed=42');
+
+  await page.getByTestId('new-run').click();
+  await expect(page.getByTestId('hud-day')).toHaveText('Day 1');
+
+  // Clear a wild tile next to the start area.
+  const tile = page.locator('.tile[data-x="5"][data-y="6"]');
+  const cashBefore = await cashNow(page);
+  await tile.click();
+  await page.getByRole('button', { name: /^Clear land/ }).click();
+  await expect(tile).toHaveClass(/tile-cleared/);
+  expect(await cashNow(page)).toBeLessThan(cashBefore);
+
+  // Buy 1 spudroot seed.
+  const seedRow = page.locator('.good', { hasText: 'Spudroot seed' });
+  await seedRow.getByRole('button', { name: '×1' }).first().click();
+  await expect(seedRow.locator('.good-name')).toHaveText(/×5/);
+
+  // Plant it.
+  await tile.click();
+  await page.getByRole('button', { name: /^Plant .*Spudroot/ }).click();
+  await expect(tile).toHaveClass(/tile-plot/);
+
+  // Fast-forward until ready, then harvest.
+  await fastForwardUntil(page, () => tile.evaluate((el) => el.classList.contains('ready')));
+  await tile.click();
+  await page.getByRole('button', { name: 'Harvest' }).click();
+
+  // Sell the harvest.
+  const cropRow = page.locator('.good', { hasText: /Spudroot ×/ }).filter({ hasNotText: 'seed' });
+  const cashPreSell = await cashNow(page);
+  await cropRow.getByRole('button', { name: /^All / }).click();
+  expect(await cashNow(page)).toBeGreaterThan(cashPreSell);
+
+  // Fast-forward to the wave.
+  await fastForwardUntil(page, () => page.getByTestId('battle-bar').isVisible());
+  await expect(page.getByTestId('battle-bar')).toBeVisible();
+  await page.getByTestId('battle-speed').click(); // x2
+
+  // Battle finishes -> results (repelled or lost, either is fine).
+  await expect(page.getByTestId('results')).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId('results-continue').click();
+
+  if (await page.getByTestId('game-over').isVisible()) return;
+
+  await expect(page.getByTestId('results')).toBeHidden();
+  const day = await page.getByTestId('hud-day').innerText();
+  const cash = await cashNow(page);
+
+  await page.reload();
+  await page.getByTestId('continue').click();
+  await expect(page.getByTestId('hud-day')).toHaveText(day);
+  expect(await cashNow(page)).toBe(cash);
+});
+
+async function cashNow(page: import('@playwright/test').Page): Promise<number> {
+  const txt = await page.getByTestId('hud-cash').innerText();
+  return Number(txt.replace(/[^0-9.-]/g, ''));
+}
+
+async function fastForwardUntil(page: import('@playwright/test').Page, done: () => Promise<boolean>): Promise<void> {
+  for (let i = 0; i < 40; i++) {
+    if (await done()) return;
+    const ff = page.getByTestId('ff');
+    if (await ff.isEnabled()) await ff.click();
+    await page.waitForTimeout(50);
+  }
+  throw new Error('fast-forward condition never met');
+}

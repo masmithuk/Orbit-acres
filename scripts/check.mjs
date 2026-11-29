@@ -13,8 +13,11 @@ function hasE2eSpecs() {
   return walk('e2e');
 }
 
+const SYSTEM_CHROME = '/usr/bin/google-chrome';
+
 async function browserInstalled() {
   try {
+    if (existsSync(SYSTEM_CHROME)) return true;
     const { chromium } = await import('@playwright/test');
     return existsSync(chromium.executablePath());
   } catch {
@@ -43,7 +46,7 @@ for (const s of steps) run(s.name, s.args);
 if (!hasE2eSpecs()) {
   console.log('SKIP e2e: no specs in e2e/');
 } else if (!(await browserInstalled())) {
-  console.log('SKIP e2e: Playwright chromium not installed (run `npx playwright install chromium`)');
+  console.log('SKIP e2e: neither bundled Playwright chromium nor /usr/bin/google-chrome found (run `npx playwright install chromium`)');
 } else {
   run('e2e', ['playwright', 'test']);
 }
