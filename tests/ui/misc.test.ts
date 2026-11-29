@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { newGame } from '../../src/core/newGame';
 import { blockedReason } from '../../src/ui/contextActions';
+import { maxBuyQty } from '../../src/ui/marketPanel';
+import { buyPrice } from '../../src/core/market';
 import { createPriceTracker } from '../../src/ui/priceTracker';
 import { h } from '../../src/ui/dom';
 import { config } from '../../src/core/config';
@@ -40,5 +42,15 @@ describe('price tracker', () => {
     expect(t.prev().spudroot).toBe(s.markets.local.prices.spudroot);
     t.observe(s2);
     expect(t.prev().spudroot).toBe(s.markets.local.prices.spudroot);
+  });
+});
+
+describe('maxBuyQty', () => {
+  it('is min(affordable, free storage) and never negative', () => {
+    const s = { ...newGame(1), silo: {}, cash: 1000 };
+    expect(maxBuyQty({ ...s, cash: 0 }, 'fencePart')).toBe(0);
+    expect(maxBuyQty({ ...s, cash: 100000 }, 'fencePart')).toBe(110);
+    const afford = Math.floor(1000 / buyPrice(s, 'turretKit'));
+    expect(maxBuyQty(s, 'turretKit')).toBe(afford);
   });
 });

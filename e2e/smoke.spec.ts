@@ -16,8 +16,18 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
 
   // Buy 1 spudroot seed.
   const seedRow = page.locator('.good', { hasText: 'Spudroot seed' });
-  await seedRow.getByRole('button', { name: '×1' }).first().click();
+  // Cancel leaves everything untouched; Confirm dispatches.
+  const cashPreBuy = await cashNow(page);
+  await page.getByTestId('buy-seed:spudroot').click();
+  await expect(page.getByTestId('confirm-dialog')).toContainText(/^Buy 1 × .*Spudroot seed for [\d.]+\? Cash after: [\d.]+/);
+  await page.getByTestId('cancel-buy').click();
+  await expect(page.getByTestId('confirm-dialog')).toBeHidden();
+  expect(await cashNow(page)).toBe(cashPreBuy);
+  await expect(seedRow.locator('.good-name')).toHaveText(/×4/);
+  await page.getByTestId('buy-seed:spudroot').click();
+  await page.getByTestId('confirm-buy').click();
   await expect(seedRow.locator('.good-name')).toHaveText(/×5/);
+  await expect(page.getByTestId('amt-seed:spudroot')).toHaveText('1');
 
   // Plant it.
   await tile.click();
@@ -32,7 +42,7 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   // Sell the harvest.
   const cropRow = page.locator('.good', { hasText: /Spudroot ×/ }).filter({ hasNotText: 'seed' });
   const cashPreSell = await cashNow(page);
-  await cropRow.getByRole('button', { name: /^All / }).click();
+  await cropRow.getByRole('button', { name: /^Sell / }).click(); // sells immediately, no confirm
   expect(await cashNow(page)).toBeGreaterThan(cashPreSell);
 
   // Fast-forward to the wave.

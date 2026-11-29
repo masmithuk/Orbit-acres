@@ -12,7 +12,7 @@ export function renderHud(el: HTMLElement, s: GameState): void {
     h('div', { class: 'hud-row' },
       h('span', { 'data-testid': 'hud-day' }, `Day ${s.day}`),
       h('span', { class: 'cash', 'data-testid': 'hud-cash' }, `💰 ${s.cash.toFixed(0)}`),
-      h('span', null, `🛢️ ${siloUsed(s)}/${siloCapacity(s)}`),
+      h('span', null, `🏠🛢️ ${siloUsed(s)}/${siloCapacity(s)}`),
     ),
     h('div', { class: `hud-row wave${warned ? ' warn' : ''}` },
       h('span', null, `Next wave in ${daysLeft} day${daysLeft === 1 ? '' : 's'} (wave ${s.nextWave.index})`),

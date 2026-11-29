@@ -1,6 +1,7 @@
 import { apply } from '../core/apply';
 import { config } from '../core/config';
-import type { Action, CropId, GameState, StructureType } from '../core/state';
+import { techModifiers } from '../core/tech';
+import type { Action, CropId, GameState, GoodId, StructureType } from '../core/state';
 
 /** Actions that would succeed on tile (x,y) right now. Pure; validity comes from the core rules via `apply`. */
 export function actionsForTile(state: GameState, x: number, y: number): Action[] {
@@ -22,4 +23,30 @@ export function blockedReason(state: GameState, x: number, y: number): string | 
   if (!t?.crop?.ready) return null;
   const r = apply(state, { type: 'harvest', x, y });
   return r.ok ? null : r.error;
+}
+
+const BUILD_PARTS: GoodId[] = ['fencePart', 'turretKit', 'droneKit'];
+
+/**
+ * Reasons why parts/seeds the player holds cannot be used on tile (x,y), de-duplicated, in
+ * first-seen order. Pure; empty when nothing held is blocked here.
+ */
+export function unusableReasons(state: GameState, x: number, y: number): string[] {
+  const t = state.map.tiles[y * state.map.w + x];
+  if (!t) return [];
+  const mods = techModifiers(state);
+  const heldGoods: GoodId[] = [
+    ...BUILD_PARTS,
+    ...(Object.keys(config.crops) as CropId[]).map((c): GoodId => `seed:${c}`),
+  ].filter((g) => (state.silo[g] ?? 0) > 0);
+  const reasons: string[] = [];
+  for (const good of heldGoods) {
+    let why: string | null = null;
+    if (t.kind === 'wild') why = `Clear this land first (${config.clearCost * techModifiers(state).clearCostMult} cash)`;
+    else if (t.kind !== 'cleared') why = 'Tile occupied';
+    else if (good === 'droneKit' && !mods.drones) why = 'Drone kit: research Drones first';
+    else if (good === 'seed:voidmelon' && !mods.voidmelon) why = 'Research Exotic crops first';
+    if (why && !reasons.includes(why)) reasons.push(why);
+  }
+  return reasons;
 }

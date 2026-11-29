@@ -10,7 +10,7 @@ import type { FarmView } from '../view/FarmView';
 import { bootState, CORRUPT_NOTICE, pickSeed } from './boot';
 import { stepBattleFlow } from './battleFlow';
 import { createBattleBar } from './battleScreen';
-import { actionsForTile, blockedReason } from './contextActions';
+import { actionsForTile, blockedReason, unusableReasons } from './contextActions';
 import { h } from './dom';
 import { describeEvent } from './eventText';
 import { renderHud } from './hud';
@@ -169,10 +169,24 @@ export function startApp(root: HTMLElement): void {
     overlay.replaceChildren();
   }
 
+  /** Confirm dialog for purchases: only Confirm runs `onConfirm`. */
+  function confirmDialog(message: string, onConfirm: () => void): void {
+    overlay.className = 'overlay modal-wrap';
+    overlay.hidden = false;
+    overlay.replaceChildren(
+      h('div', { class: 'modal', role: 'dialog', 'data-testid': 'confirm-dialog' },
+        h('p', null, message),
+        h('button', { class: 'sheet-btn', 'data-testid': 'confirm-buy', onClick: () => { closeSheet(); onConfirm(); } }, 'Confirm'),
+        h('button', { class: 'sheet-btn secondary', 'data-testid': 'cancel-buy', onClick: closeSheet }, 'Cancel'),
+      ),
+    );
+  }
+
   function openSheet(x: number, y: number): void {
     if (state.status !== 'playing' || state.battle) return;
     const reason = blockedReason(state, x, y);
     const actions = actionsForTile(state, x, y);
+    const why = unusableReasons(state, x, y);
     overlay.className = 'overlay sheet-wrap';
     overlay.hidden = false;
     overlay.replaceChildren(
@@ -183,7 +197,8 @@ export function startApp(root: HTMLElement): void {
         ...(actions.length
           ? actions.map((a) =>
               h('button', { class: 'sheet-btn', onClick: () => { closeSheet(); dispatch(a); } }, actionLabel(state, a)))
-          : reason ? [] : [h('p', null, 'Nothing to do here right now.')]),
+          : reason || why.length ? [] : [h('p', null, 'Nothing to do here right now.')]),
+        ...why.map((w) => h('button', { class: 'sheet-btn secondary', disabled: true, 'data-testid': 'sheet-why' }, w)),
         h('button', { class: 'sheet-btn secondary', onClick: closeSheet }, 'Close'),
       ),
     );
@@ -268,7 +283,7 @@ export function startApp(root: HTMLElement): void {
     if (inBattle) battleBar.update(state, fast);
     tabBtns.forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
     if (tab === 'market') {
-      market.render(state, dispatch, prices.prev());
+      market.render(state, dispatch, prices.prev(), confirmDialog);
       panel.replaceChildren(market.el);
     } else if (tab === 'tech') {
       renderTechPanel(techEl, state, dispatch);

@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { newGame } from '../../src/core/newGame';
 import { apply } from '../../src/core/apply';
+import { config } from '../../src/core/config';
 import { withTile } from '../../src/core/farm';
-import { actionsForTile } from '../../src/ui/contextActions';
+import { actionsForTile, unusableReasons } from '../../src/ui/contextActions';
 import { actionLabel, describeTile } from '../../src/ui/labels';
 import type { GameState } from '../../src/core/state';
 
@@ -87,5 +88,40 @@ describe('repair and silo rebuild offers', () => {
     expect(actionsForTile(s, 8, 7)).toContainEqual({ type: 'build', x: 8, y: 7, structure: 'silo' });
     expect(types(newGame(1), 6, 6)).not.toContain('build-silo');
     expect(actionsForTile(newGame(1), 6, 6).some((a) => a.type === 'build' && a.structure === 'silo')).toBe(false);
+  });
+});
+
+describe('unusableReasons', () => {
+  const held = (s: GameState, extra: GameState['silo']): GameState => ({ ...s, silo: { ...s.silo, ...extra } });
+  const cost = config.clearCost;
+
+  it('wild tile: held parts and seeds say to clear first, once', () => {
+    const s = held(newGame(1), { fencePart: 2, turretKit: 1 });
+    expect(unusableReasons(s, 0, 0)).toEqual([`Clear this land first (${cost} cash)`]);
+  });
+
+  it('drone kit without Drones tech on a cleared tile', () => {
+    const s = held(newGame(1), { droneKit: 1 });
+    expect(unusableReasons(s, 6, 6)).toEqual(['Drone kit: research Drones first']);
+    expect(unusableReasons({ ...s, tech: ['drones'] }, 6, 6)).toEqual([]);
+  });
+
+  it('occupied tile (structure or plot) says Tile occupied', () => {
+    const s = held(newGame(1), { fencePart: 1 });
+    const plot = withTile(s, 6, 6, { kind: 'plot', crop: { id: 'spudroot', growth: 0, ready: false, daysReady: 0 } });
+    expect(unusableReasons(plot, 6, 6)).toEqual(['Tile occupied']);
+    expect(unusableReasons(s, 8, 7)).toEqual(['Tile occupied']);
+  });
+
+  it('voidmelon seed without Exotic crops tech', () => {
+    const s = held(newGame(1), { 'seed:voidmelon': 2 });
+    expect(unusableReasons(s, 6, 6)).toEqual(['Research Exotic crops first']);
+    expect(unusableReasons({ ...s, tech: ['exoticCrops'] }, 6, 6)).toEqual([]);
+  });
+
+  it('nothing held that matters -> no reasons; usable items -> no reasons', () => {
+    const none: GameState = { ...newGame(1), silo: {} };
+    expect(unusableReasons(none, 0, 0)).toEqual([]);
+    expect(unusableReasons(newGame(1), 6, 6)).toEqual([]);
   });
 });
