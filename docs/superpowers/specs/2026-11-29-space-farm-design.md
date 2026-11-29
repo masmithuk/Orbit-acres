@@ -192,3 +192,25 @@ src/
 - An online leaderboard (needs a small backend).
 - Sound.
 - A distance-based economy. Goods need transporting, so nearby planets and stations react more to the player's output, for example flooding the local station with grain lowers its price. To keep this possible, the market module should key prices by `marketId` (MVP: a single market), so more markets can be added later.
+
+## Addendum 2026-11-29: UAT round 2 (player-approved)
+
+### Market fixes
+- Harvested crops are **sell-only**. Only seeds, parts and kits can be bought.
+- The Market tab is grouped into **In transit**, **Seeds**, **Parts** and **Produce (sell)**.
+- The tile sheet becomes an **inline action panel under the map**. The tapped tile is highlighted. If the player holds crops but no seeds, an empty tile explains "Buy seeds to plant".
+
+### Deliveries
+- Bought goods are delivered by suppliers at different distances (names are placeholders):
+
+  | Supplier | Days | Price × |
+  |---|---|---|
+  | Kepler Depot | 1 | 1.2 |
+  | Orbital Exchange | 3 | 1.0 |
+  | Core Worlds | 6 | 0.8 |
+
+- Before buying, each buyable row shows every supplier's unit price and arrival day. The confirm step names the supplier, the total and "arrives day N".
+- Cash is paid at order time. The order joins an **In transit** list, and its units count against storage from order time (reserved).
+- Orders arrive at the start of their arrival day, during the day tick. A `delivery` event fires, and fast-forward stops on it. Goods always land, even if storage is now over capacity because the silo was destroyed; further buys are blocked until there's room again.
+- Selling stays instant to the local depot. Sale shipping is left for the future multi-market economy.
+- Save version 2, with a v1 → v2 migration (`orders: []`), so existing saves keep working.
