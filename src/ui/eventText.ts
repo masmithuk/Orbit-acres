@@ -1,6 +1,7 @@
 import type { GameEvent } from '../core/state';
-import { describeWave } from './labels';
+import { describeWave, goodLabel } from './labels';
 import { config } from '../core/config';
+import { findSupplier } from '../core/market';
 
 /** Player-facing line for a core event. */
 export function describeEvent(e: GameEvent): string {
@@ -12,7 +13,7 @@ export function describeEvent(e: GameEvent): string {
     case 'waveWarning':
       return describeWave(e.wave, config.waves.warnDays);
     case 'delivery':
-      return `Delivery arrived: ${e.qty} × ${e.good} from ${config.suppliers.find((s) => s.id === e.supplier)?.name ?? e.supplier}.`;
+      return `📦 Delivered: ${e.qty} × ${goodLabel(e.good)} (${findSupplier(e.supplier)?.name ?? e.supplier})`;
     case 'waveArrived':
       return 'The aliens have arrived!';
     case 'cropRotted':

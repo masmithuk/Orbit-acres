@@ -104,4 +104,13 @@ describe('deserialize hardening', () => {
     corrupt((d) => (d.markets = { local: {} }));
     corrupt((d) => (d.markets = { local: { prices: null } }));
   });
+  it('rejects orders with a non-positive-integer qty or unknown supplier', () => {
+    const order = { id: 1, good: 'fencePart', qty: 2, supplier: 'kepler', arrivesDay: 5, paid: 10 };
+    const withOrder = (o: object) => (d: Record<string, unknown>) => (d.orders = [o]);
+    for (const qty of [0, -1, 1.5, NaN]) corrupt(withOrder({ ...order, qty }));
+    corrupt(withOrder({ ...order, supplier: 'nope' }));
+    const d = base();
+    d.orders = [order];
+    expect('state' in deserialize(JSON.stringify(d))).toBe(true);
+  });
 });

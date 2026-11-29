@@ -23,13 +23,17 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   // Cancel leaves everything untouched; Confirm dispatches.
   const cashPreBuy = await cashNow(page);
   await page.getByTestId('buy-seed:spudroot').click();
-  await expect(page.getByTestId('confirm-dialog')).toContainText(/^Buy 1 × .*Spudroot seed for [\d.]+\? Cash after: [\d.]+/);
+  await expect(page.getByTestId('confirm-dialog')).toContainText(
+    /^Buy 1 × .*Spudroot seed from Orbital Exchange for [\d.]+ — arrives day \d+ \(in 3 days\)\. Cash after: [\d.]+/,
+  );
   await page.getByTestId('cancel-buy').click();
   await expect(page.getByTestId('confirm-dialog')).toBeHidden();
   expect(await cashNow(page)).toBe(cashPreBuy);
   await expect(seedRow.locator('.good-name')).toHaveText(/×4/);
   await page.getByTestId('buy-seed:spudroot').click();
   await page.getByTestId('confirm-buy').click();
+  await expect(page.getByTestId('hud-transit')).toHaveText('📦 1 arriving');
+  await expect(page.getByTestId('transit-row')).toContainText(/1 × .*Spudroot seed · Orbital Exchange · arrives day \d+/);
   // Orders now arrive after the supplier's delay (3 days); until then the silo is unchanged.
   await expect(seedRow.locator('.good-name')).toHaveText(/×4/);
 
@@ -50,6 +54,35 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   const cashPreSell = await cashNow(page);
   await cropRow.getByRole('button', { name: /^Sell / }).click(); // sells immediately, no confirm
   expect(await cashNow(page)).toBeGreaterThan(cashPreSell);
+
+  // With no seeds held, an empty cleared tile explains why nothing can be planted.
+  for (let left = 4; left > 0; left--) {
+    await seedRow.getByTestId('sell-seed:spudroot').click();
+  }
+  await expect(seedRow.locator('.good-name')).toHaveText(/×0/);
+  await expect(tile).toHaveClass(/tile-cleared/);
+  await tile.click();
+  await expect(page.getByTestId('panel-why')).toContainText('Buy seeds');
+  await tile.click(); // tapping the selected tile again deselects it
+  await expect(page.getByTestId('tile-panel')).toBeHidden();
+  await expect(tile).not.toHaveClass(/selected/);
+
+  // Kepler Depot: 1-day delivery of a turret kit, then build the turret from the panel.
+  const kitRow = page.locator('.good', { hasText: 'Turret kit' });
+  await expect(kitRow.locator('.good-name')).toHaveText(/×1/);
+  await page.getByTestId('chip-turretKit-kepler').click();
+  await page.getByTestId('buy-turretKit').click();
+  await expect(page.getByTestId('confirm-dialog')).toContainText(/from Kepler Depot for [\d.]+ — arrives day \d+ \(in 1 days?\)/);
+  await page.getByTestId('confirm-buy').click();
+  await expect(page.getByTestId('hud-transit')).toHaveText('📦 1 arriving');
+  await expect(kitRow.locator('.good-name')).toHaveText(/×1/); // not delivered yet
+  await fastForwardUntil(page, async () => (await page.getByTestId('hud-transit').count()) === 0);
+  await expect(page.getByTestId('transit-empty')).toHaveText('Nothing on the way');
+  await expect(kitRow.locator('.good-name')).toHaveText(/×2/);
+  await tile.click();
+  await page.getByTestId('tile-panel').getByRole('button', { name: /^Build .*turret/ }).click();
+  await expect(tile).toHaveClass(/tile-structure/);
+  await expect(kitRow.locator('.good-name')).toHaveText(/×1/);
 
   // Fast-forward to the wave.
   await fastForwardUntil(page, () => page.getByTestId('battle-bar').isVisible());

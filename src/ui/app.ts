@@ -10,7 +10,7 @@ import type { FarmView } from '../view/FarmView';
 import { bootState, CORRUPT_NOTICE, pickSeed } from './boot';
 import { stepBattleFlow } from './battleFlow';
 import { createBattleBar } from './battleScreen';
-import { actionsForTile, blockedReason, unusableReasons } from './contextActions';
+import { actionsForTile, blockedReason, nextSelection, unusableReasons } from './contextActions';
 import { h } from './dom';
 import { describeEvent } from './eventText';
 import { renderHud } from './hud';
@@ -187,7 +187,7 @@ export function startApp(root: HTMLElement): void {
 
   function selectTile(x: number, y: number): void {
     if (state.status !== 'playing' || state.battle) return;
-    selected = { x, y };
+    selected = nextSelection(selected, x, y);
     render();
   }
 
@@ -209,7 +209,7 @@ export function startApp(root: HTMLElement): void {
       ...(reason ? [h('p', { class: 'blocked' }, reason)] : []),
       ...(actions.length
         ? actions.map((a) =>
-            h('button', { class: 'sheet-btn', onClick: () => { selected = null; if (!dispatch(a)) render(); } }, actionLabel(state, a)))
+            h('button', { class: 'sheet-btn', onClick: () => { const prev = selected; selected = null; if (!dispatch(a)) { selected = prev; render(); } } }, actionLabel(state, a)))
         : reason || why.length ? [] : [h('p', null, 'Nothing to do here right now.')]),
       ...why.map((w) => h('p', { class: 'blocked', 'data-testid': 'panel-why' }, w)),
     );

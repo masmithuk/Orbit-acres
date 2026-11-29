@@ -13,6 +13,7 @@ export function renderHud(el: HTMLElement, s: GameState): void {
       h('span', { 'data-testid': 'hud-day' }, `Day ${s.day}`),
       h('span', { class: 'cash', 'data-testid': 'hud-cash' }, `💰 ${s.cash.toFixed(0)}`),
       h('span', null, `🏠🛢️ ${siloUsed(s)}/${siloCapacity(s)}`),
+      ...(s.orders.length ? [h('span', { 'data-testid': 'hud-transit' }, `📦 ${s.orders.length} arriving`)] : []),
     ),
     h('div', { class: `hud-row wave${warned ? ' warn' : ''}` },
       h('span', null, `Next wave in ${daysLeft} day${daysLeft === 1 ? '' : 's'} (wave ${s.nextWave.index})`),

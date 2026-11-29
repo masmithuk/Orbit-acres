@@ -55,3 +55,12 @@ export function unusableReasons(state: GameState, x: number, y: number): string[
   }
   return reasons;
 }
+
+/** Tap on (x,y): selects it, or deselects when it is already the selected tile. */
+export function nextSelection(
+  selected: { x: number; y: number } | null,
+  x: number,
+  y: number,
+): { x: number; y: number } | null {
+  return selected && selected.x === x && selected.y === y ? null : { x, y };
+}
