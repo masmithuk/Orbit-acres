@@ -51,6 +51,8 @@ export interface BattleLossEvent {
   kind: 'crop' | StructureType;
   by: AlienType;
   goodsLost?: number;
+  /** Units still held after a silo loss (min(held, houseCap)). */
+  goodsKept?: number;
 }
 export interface BattleState {
   step: number;

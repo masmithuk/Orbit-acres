@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { newGame } from '../../src/core/newGame';
 import { blockedReason } from '../../src/ui/contextActions';
-import { maxBuyQty } from '../../src/ui/marketPanel';
+import { maxAmount, maxBuyQty, stepAmount } from '../../src/ui/marketPanel';
 import { buyPrice } from '../../src/core/market';
 import { createPriceTracker } from '../../src/ui/priceTracker';
 import { h } from '../../src/ui/dom';
@@ -52,5 +52,20 @@ describe('maxBuyQty', () => {
     expect(maxBuyQty({ ...s, cash: 100000 }, 'fencePart')).toBe(110);
     const afford = Math.floor(1000 / buyPrice(s, 'turretKit'));
     expect(maxBuyQty(s, 'turretKit')).toBe(afford);
+  });
+});
+
+describe('amount control', () => {
+  it('− floors at 1, + adds 1', () => {
+    expect(stepAmount(1, -1)).toBe(1);
+    expect(stepAmount(5, -1)).toBe(4);
+    expect(stepAmount(5, 1)).toBe(6);
+  });
+  it('Max = min(affordable, free storage), at least 1', () => {
+    const s = { ...newGame(1), silo: {}, cash: 100000 };
+    expect(maxAmount(s, 'fencePart')).toBe(110); // storage-limited
+    const poor = { ...s, cash: 25 };
+    expect(maxAmount(poor, 'fencePart')).toBe(Math.floor(25 / buyPrice(poor, 'fencePart'))); // cash-limited
+    expect(maxAmount({ ...s, cash: 0 }, 'fencePart')).toBe(1);
   });
 });

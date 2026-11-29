@@ -113,6 +113,13 @@ describe('unusableReasons', () => {
     expect(unusableReasons(s, 8, 7)).toEqual(['Tile occupied']);
   });
 
+  it('never says Tile occupied while the tile has actions (ready crop -> Harvest)', () => {
+    const s = held(newGame(1), { fencePart: 1 });
+    const ready = withTile(s, 6, 6, { kind: 'plot', crop: { id: 'spudroot', growth: 9, ready: true, daysReady: 0 } });
+    expect(actionsForTile(ready, 6, 6).length).toBeGreaterThan(0);
+    expect(unusableReasons(ready, 6, 6)).toEqual([]);
+  });
+
   it('voidmelon seed without Exotic crops tech', () => {
     const s = held(newGame(1), { 'seed:voidmelon': 2 });
     expect(unusableReasons(s, 6, 6)).toEqual(['Research Exotic crops first']);

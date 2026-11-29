@@ -42,8 +42,8 @@ export function unusableReasons(state: GameState, x: number, y: number): string[
   const reasons: string[] = [];
   for (const good of heldGoods) {
     let why: string | null = null;
-    if (t.kind === 'wild') why = `Clear this land first (${config.clearCost * techModifiers(state).clearCostMult} cash)`;
-    else if (t.kind !== 'cleared') why = 'Tile occupied';
+    if (t.kind === 'wild') why = `Clear this land first (${config.clearCost * mods.clearCostMult} cash)`;
+    else if (t.kind !== 'cleared') why = actionsForTile(state, x, y).length === 0 ? 'Tile occupied' : null;
     else if (good === 'droneKit' && !mods.drones) why = 'Drone kit: research Drones first';
     else if (good === 'seed:voidmelon' && !mods.voidmelon) why = 'Research Exotic crops first';
     if (why && !reasons.includes(why)) reasons.push(why);

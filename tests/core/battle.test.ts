@@ -185,12 +185,21 @@ describe('battle', () => {
     expect(b.losses.cause).toContain('Silo destroyed by raiders: 13 goods lost (house kept 10)');
   });
 
+  it('cause line reports units actually kept when fewer than the house cap are held', () => {
+    let s = newGame(1);
+    s = { ...s, silo: { spudroot: 3 } };
+    s = startBattle(wave(s, [{ type: 'raider', count: 3 }]));
+    while (!battle(s).done) s = battleStep(s);
+    expect(battle(s).losses.cause).toContain('Silo destroyed by raiders: 0 goods lost (house kept 3)');
+  });
+
   it('silo destruction removes crops first (config order), then other goods by key order', () => {
     let s = newGame(1);
     s = { ...s, silo: { fencePart: 5, turretKit: 5, glowgrain: 3, spudroot: 4 } };
     s = startBattle(wave(s, [{ type: 'raider', count: 3 }]));
     while (!battle(s).done) s = battleStep(s);
-    // 17 units -> keep 10: drop spudroot 4, glowgrain 3 (7 crops), then fencePart 0 of 5? keep fence 5, turret 5.
+    // 17 units, house keeps 10: both crops go first (4 + 3 = 7), which already gets down to 10,
+    // so the fence parts and turret kits are untouched.
     expect(s.silo).toEqual({ fencePart: 5, turretKit: 5 });
     expect(battle(s).losses.goodsLost).toBe(7);
   });

@@ -27,13 +27,21 @@ export function maxBuyQty(state: GameState, good: GoodId): number {
   return Math.max(0, Math.min(Math.floor(state.cash / buyPrice(state, good)), free));
 }
 
+/** Next amount after pressing − (-1) or + (+1); never below 1. */
+export function stepAmount(n: number, delta: 1 | -1): number {
+  return Math.max(1, n + delta);
+}
+
+/** Amount the Max button sets: what a buy can afford and store, but at least 1. */
+export function maxAmount(state: GameState, good: GoodId): number {
+  return Math.max(1, maxBuyQty(state, good));
+}
+
 /** Market tab; the previous day's prices (for the % change) are tracked by the app. */
 export function createMarketPanel(): MarketPanel {
   const el = h('div', { class: 'market' });
   /** Per-row amount, kept across re-renders; absent means 1. */
   const amounts = new Map<GoodId, number>();
-
-  let redraw: () => void = () => {};
 
   function draw(
     state: GameState,
@@ -41,61 +49,58 @@ export function createMarketPanel(): MarketPanel {
     prevPrices: Record<string, number>,
     confirm: (message: string, onConfirm: () => void) => void,
   ): void {
-    {
-      const prices = state.markets.local.prices;
-      const forecast = techModifiers(state).forecast;
-      const btn = (label: string, attrs: Record<string, string | boolean>, onClick: () => void, cls = 'qty') =>
-        h('button', { class: cls, ...attrs, onClick }, label);
+    const prices = state.markets.local.prices;
+    const forecast = techModifiers(state).forecast;
+    const btn = (label: string, attrs: Record<string, string | boolean>, onClick: () => void, cls = 'qty') =>
+      h('button', { class: cls, ...attrs, onClick }, label);
 
-      el.replaceChildren(
-        ...GOODS.map((good) => {
-          const buy = buyPrice(state, good);
-          const sell = sellPrice(state, good);
-          const held = state.silo[good] ?? 0;
-          const prev = prevPrices[good];
-          const pct = prev ? ((prices[good] - prev) / prev) * 100 : 0;
-          const arrow = pct > 0.05 ? '↑' : pct < -0.05 ? '↓' : '–';
-          const maxBuy = maxBuyQty(state, good);
-          const n = Math.max(1, amounts.get(good) ?? 1);
-          const sellN = Math.min(n, held);
-          const name = goodLabel(good);
-          const setN = (v: number) => { amounts.set(good, Math.max(1, v)); redraw(); };
-          const trade = (action: Action) => {
-            amounts.delete(good);
-            if (!dispatch(action)) amounts.set(good, n);
-          };
-          return h('div', { class: 'good' },
-            h('div', { class: 'good-head' },
-              h('span', { class: 'good-name' }, `${name} ×${held}`),
-              h('span', null, `Buy ${buy.toFixed(1)}`),
-              h('span', null, `Sell ${sell.toFixed(1)}`),
-              h('span', { class: `chg ${arrow === '↑' ? 'up' : arrow === '↓' ? 'down' : ''}` }, `${arrow} ${Math.abs(pct).toFixed(1)}%`),
-              forecast ? h('span', { class: 'fc', title: 'Next-day trend' }, TREND[forecastTrend(state, good)]) : null,
-            ),
-            h('div', { class: 'good-btns' },
-              btn('−', { disabled: n <= 1, 'aria-label': 'Less' }, () => setN(n - 1)),
-              h('span', { class: 'amt', 'data-testid': `amt-${good}` }, String(n)),
-              btn('+', { 'aria-label': 'More' }, () => setN(n + 1)),
-              btn('Max', { 'data-testid': `max-${good}` }, () => setN(maxBuy)),
-            ),
-            h('div', { class: 'good-btns' },
-              btn(`Buy ${n} · ${money(n * buy)}`, { disabled: n > maxBuy, 'data-testid': `buy-${good}` }, () =>
-                confirm(`Buy ${n} × ${name} for ${money(n * buy)}? Cash after: ${money(state.cash - n * buy)}`, () =>
-                  trade({ type: 'buy', good, qty: n })), 'qty trade'),
-              btn(`Sell ${sellN || n} · ${money((sellN || n) * sell)}`, { disabled: held < 1, 'data-testid': `sell-${good}` }, () =>
-                trade({ type: 'sell', good, qty: sellN }), 'qty trade'),
-            ),
-          );
-        }),
-      );
-    }
+    el.replaceChildren(
+      ...GOODS.map((good) => {
+        const buy = buyPrice(state, good);
+        const sell = sellPrice(state, good);
+        const held = state.silo[good] ?? 0;
+        const prev = prevPrices[good];
+        const pct = prev ? ((prices[good] - prev) / prev) * 100 : 0;
+        const arrow = pct > 0.05 ? '↑' : pct < -0.05 ? '↓' : '–';
+        const maxBuy = maxBuyQty(state, good);
+        const n = Math.max(1, amounts.get(good) ?? 1);
+        const sellN = Math.min(n, held);
+        const name = goodLabel(good);
+        const setN = (v: number) => { amounts.set(good, v); draw(state, dispatch, prevPrices, confirm); };
+        const trade = (action: Action) => {
+          amounts.delete(good);
+          if (!dispatch(action)) amounts.set(good, n);
+        };
+        return h('div', { class: 'good' },
+          h('div', { class: 'good-head' },
+            h('span', { class: 'good-name' }, `${name} ×${held}`),
+            h('span', null, `Buy ${buy.toFixed(1)}`),
+            h('span', null, `Sell ${sell.toFixed(1)}`),
+            h('span', { class: `chg ${arrow === '↑' ? 'up' : arrow === '↓' ? 'down' : ''}` }, `${arrow} ${Math.abs(pct).toFixed(1)}%`),
+            forecast ? h('span', { class: 'fc', title: 'Next-day trend' }, TREND[forecastTrend(state, good)]) : null,
+          ),
+          h('div', { class: 'good-btns' },
+            btn('−', { disabled: n <= 1, 'aria-label': 'Less' }, () => setN(stepAmount(n, -1))),
+            h('span', { class: 'amt', 'data-testid': `amt-${good}` }, String(n)),
+            btn('+', { 'aria-label': 'More' }, () => setN(stepAmount(n, 1))),
+            btn('Max', { 'data-testid': `max-${good}` }, () => setN(maxAmount(state, good))),
+          ),
+          h('div', { class: 'good-btns' },
+            btn(`Buy ${n} · ${money(n * buy)}`, { disabled: n > maxBuy, 'data-testid': `buy-${good}` }, () =>
+              confirm(`Buy ${n} × ${name} for ${money(n * buy)}? Cash after: ${money(state.cash - n * buy)}`, () =>
+                trade({ type: 'buy', good, qty: n })), 'qty trade'),
+            btn(`Sell ${sellN || n} · ${money((sellN || n) * sell)}`, { disabled: held < 1, 'data-testid': `sell-${good}` }, () =>
+              trade({ type: 'sell', good, qty: sellN }), 'qty trade'),
+          ),
+        );
+      }),
+    );
   }
 
   return {
     el,
     render(state, dispatch, prevPrices, confirm) {
-      redraw = () => draw(state, dispatch, prevPrices, confirm);
-      redraw();
+      draw(state, dispatch, prevPrices, confirm);
     },
   };
 }
