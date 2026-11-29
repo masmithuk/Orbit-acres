@@ -2,7 +2,7 @@ import { config } from './config';
 import { tileAt } from './farm';
 import type { XY } from './path';
 import { pick } from './rng';
-import { siloUsed, trimSilo } from './storage';
+import { heldUnits, trimSilo } from './storage';
 import { techModifiers } from './tech';
 import type {
   Action,
@@ -99,7 +99,7 @@ function damageStructure(sim: Sim, x: number, y: number, dmg: number, by: AlienT
     sim.b.losses.goodsLost += trimmed.lost;
     sim.state = { ...sim.state, silo: trimmed.silo };
     event.goodsLost = trimmed.lost;
-    event.goodsKept = Math.min(siloUsed(sim.state), config.storage.houseCap);
+    event.goodsKept = heldUnits(trimmed.silo);
   }
   recordLoss(sim, event);
   if (s.type === 'farmhouse') {

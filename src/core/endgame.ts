@@ -13,7 +13,7 @@ export function cheapestSeed(state: GameState): number {
 
 /** True when cash can't buy a seed and nothing is planted: the player is close to bankruptcy. */
 export function lowFunds(state: GameState): boolean {
-  return state.cash < cheapestSeed(state) && !state.map.tiles.some((t) => t.crop);
+  return state.cash < cheapestSeed(state) && !state.map.tiles.some((t) => t.crop) && state.orders.length === 0;
 }
 
 /**
@@ -25,6 +25,7 @@ export function checkBankrupt(state: GameState): { state: GameState; events: Gam
   const seed = cheapestSeed(state);
   if (state.cash >= seed) return { state, events: [] };
   if (state.map.tiles.some((t) => t.crop)) return { state, events: [] };
+  if (state.orders.length > 0) return { state, events: [] }; // paid goods are on their way
   let siloValue = 0;
   for (const [good, qty] of Object.entries(state.silo) as [GoodId, number][]) {
     siloValue += sellPrice(state, good) * (qty ?? 0);

@@ -12,6 +12,11 @@ export function buyPrice(state: GameState, good: GoodId, marketId: MarketId = 'l
   return state.markets[marketId].prices[good] * (1 + config.market.spread * techModifiers(state).spreadMult / 2);
 }
 
+/** The configured supplier with this id, if any. */
+export function findSupplier(id: SupplierId) {
+  return config.suppliers.find((s) => s.id === id);
+}
+
 /** Price, total and arrival day for ordering `qty` of `good` from `supplier`. Unrounded. */
 export function quote(
   state: GameState,
@@ -19,7 +24,7 @@ export function quote(
   qty: number,
   supplier: SupplierId,
 ): { unit: number; total: number; arrivesDay: number } {
-  const sup = config.suppliers.find((s) => s.id === supplier);
+  const sup = findSupplier(supplier);
   if (!sup) throw new Error(`Unknown supplier: ${supplier}`);
   const unit = buyPrice(state, good) * sup.priceMult;
   return { unit, total: unit * qty, arrivesDay: state.day + sup.days };
@@ -88,7 +93,7 @@ export function buy(state: GameState, a: Extract<Action, { type: 'buy' }>): Resu
   if (!Object.hasOwn(config.market.basePrices, a.good)) return fail('Unknown good');
   if (!validQty(a.qty)) return fail('Invalid quantity');
   if (Object.hasOwn(config.crops, a.good)) return fail('Not for sale');
-  const sup = config.suppliers.find((s) => s.id === a.supplier);
+  const sup = findSupplier(a.supplier);
   if (!sup) return fail('Unknown supplier');
   const { total: cost, arrivesDay } = quote(state, a.good, a.qty, a.supplier);
   if (state.cash < cost) return fail('Not enough cash');

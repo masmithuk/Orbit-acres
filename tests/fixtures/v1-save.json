@@ -1,0 +1,828 @@
+{
+ "version": 1,
+ "seed": 1,
+ "rng": 1,
+ "day": 1,
+ "cash": 500,
+ "map": {
+  "w": 16,
+  "h": 16,
+  "tiles": [
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "cleared"
+   },
+   {
+    "kind": "cleared"
+   },
+   {
+    "kind": "cleared"
+   },
+   {
+    "kind": "cleared"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "cleared"
+   },
+   {
+    "kind": "structure",
+    "structure": {
+     "type": "farmhouse",
+     "hp": 100
+    }
+   },
+   {
+    "kind": "structure",
+    "structure": {
+     "type": "silo",
+     "hp": 60
+    }
+   },
+   {
+    "kind": "cleared"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "cleared"
+   },
+   {
+    "kind": "cleared"
+   },
+   {
+    "kind": "cleared"
+   },
+   {
+    "kind": "cleared"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "cleared"
+   },
+   {
+    "kind": "cleared"
+   },
+   {
+    "kind": "cleared"
+   },
+   {
+    "kind": "cleared"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   },
+   {
+    "kind": "wild"
+   }
+  ]
+ },
+ "silo": {
+  "seed:spudroot": 4,
+  "turretKit": 1
+ },
+ "markets": {
+  "local": {
+   "prices": {
+    "spudroot": 6,
+    "glowgrain": 9,
+    "starberry": 30,
+    "voidmelon": 120,
+    "seed:spudroot": 5,
+    "seed:glowgrain": 8,
+    "seed:starberry": 15,
+    "seed:voidmelon": 40,
+    "fencePart": 10,
+    "turretKit": 60,
+    "droneKit": 80,
+    "repairKit": 15
+   },
+   "shocks": []
+  }
+ },
+ "tech": [],
+ "nextWave": {
+  "index": 1,
+  "day": 6,
+  "aliens": [
+   {
+    "type": "grunt",
+    "count": 3
+   }
+  ]
+ },
+ "battle": null,
+ "status": "playing",
+ "log": [
+  "Aliens land on day 6. Buy a turret kit, then tap a cleared ▫️ tile → Build turret."
+ ]
+}

@@ -3,6 +3,16 @@ import type { GameState } from './state';
 
 export const serialize = (state: GameState): string => JSON.stringify(state);
 
+function validOrder(o: unknown): boolean {
+  if (typeof o !== 'object' || o === null) return false;
+  const x = o as Record<string, unknown>;
+  return (
+    typeof x.id === 'number' && typeof x.qty === 'number' && typeof x.arrivesDay === 'number' && typeof x.paid === 'number' &&
+    typeof x.supplier === 'string' && config.suppliers.some((s) => s.id === x.supplier) &&
+    typeof x.good === 'string' && Object.hasOwn(config.market.basePrices, x.good)
+  );
+}
+
 export type LoadResult = { state: GameState } | { error: 'missing' | 'corrupt' | 'version' };
 
 export function deserialize(raw: string | null): LoadResult {
@@ -32,7 +42,7 @@ export function deserialize(raw: string | null): LoadResult {
     !isObj(local) ||
     !isObj(local?.prices) ||
     typeof d.status !== 'string' ||
-    (d.version === 2 && (!Array.isArray(d.orders) || typeof d.nextOrderId !== 'number')) ||
+    (d.version === 2 && (!Array.isArray(d.orders) || !d.orders.every(validOrder) || typeof d.nextOrderId !== 'number')) ||
     !d.map.tiles.every(isObj)
   ) {
     return { error: 'corrupt' };

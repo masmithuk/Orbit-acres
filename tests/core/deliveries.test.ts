@@ -138,3 +138,80 @@ describe('save v2', () => {
     expect(deserialize(JSON.stringify({ ...newGame(3), version: 3 }))).toEqual({ error: 'version' });
   });
 });
+
+describe('review fixes', () => {
+  const poor = (s: GameState): GameState => ({ ...s, cash: 0, silo: {} });
+
+  it('bankruptcy and lowFunds never trigger while orders are in transit', async () => {
+    const { checkBankrupt, lowFunds } = await import('../../src/core/endgame');
+    const base = poor(newGame(1));
+    expect(checkBankrupt(base).state.status).toBe('lost');
+    expect(lowFunds(base)).toBe(true);
+    const order = { id: 1, good: 'fencePart' as const, qty: 1, supplier: 'core' as const, arrivesDay: 7, paid: 8 };
+    const withOrder = { ...base, orders: [order], nextOrderId: 2 };
+    expect(checkBankrupt(withOrder)).toEqual({ state: withOrder, events: [] });
+    expect(lowFunds(withOrder)).toBe(false);
+  });
+
+  it('silo destruction trims held goods only: 5 held + 8 in transit keeps 5, loses 0', async () => {
+    const { startBattle, battleStep } = await import('../../src/core/battle');
+    let s: GameState = { ...newGame(1), silo: { spudroot: 5 }, orders: [{ id: 1, good: 'fencePart', qty: 8, supplier: 'core', arrivesDay: 9, paid: 1 }], nextOrderId: 2 };
+    s = { ...s, nextWave: { ...s.nextWave, aliens: [{ type: 'raider', count: 3 }] } };
+    s = startBattle(s);
+    while (!s.battle!.done) s = battleStep(s);
+    expect(s.silo).toEqual({ spudroot: 5 });
+    expect(s.battle!.losses.goodsLost).toBe(0);
+    expect(s.battle!.losses.cause).toContain('Silo destroyed by raiders: 0 goods lost (house kept 5)');
+    expect(s.orders).toHaveLength(1);
+  });
+
+  it('trimSilo ignores in-transit and reports held after trim', async () => {
+    const { trimSilo, heldUnits } = await import('../../src/core/storage');
+    const r = trimSilo({ spudroot: 4, fencePart: 12 }, 10);
+    expect(r.lost).toBe(6);
+    expect(heldUnits(r.silo)).toBe(10);
+  });
+
+  it('a delivery landing on the wave-arrival tick is delivered, not lost', () => {
+    let s = buyOk({ ...newGame(1), cash: 10000 }, 'kepler');
+    s = { ...s, day: s.nextWave.day - 1, orders: s.orders.map((o) => ({ ...o, arrivesDay: s.nextWave.day })) };
+    const r = tick(s);
+    expect(r.events[0]).toMatchObject({ kind: 'delivery' });
+    expect(r.events.some((e) => e.kind === 'waveArrived')).toBe(true);
+    expect(r.state.battle).not.toBeNull();
+    expect(r.state.orders).toEqual([]);
+    expect(r.state.silo.fencePart).toBe(2);
+  });
+
+  it('save mid-transit then reload delivers exactly once', () => {
+    const s = buyOk(newGame(2), 'kepler');
+    const loaded = deserialize(serialize(s));
+    if (!('state' in loaded)) throw new Error(loaded.error);
+    const a = tick(loaded.state);
+    expect(a.events.filter((e) => e.kind === 'delivery')).toHaveLength(1);
+    expect(a.state.silo.fencePart).toBe(2);
+    const b = tick(a.state);
+    expect(b.events.some((e) => e.kind === 'delivery')).toBe(false);
+    expect(b.state.silo.fencePart).toBe(2);
+  });
+
+  it('validates each order entry in a v2 save', () => {
+    const good = { id: 1, good: 'fencePart', qty: 1, supplier: 'core', arrivesDay: 5, paid: 3 };
+    const load = (o: unknown) => deserialize(JSON.stringify({ ...newGame(1), orders: [o], nextOrderId: 2 }));
+    expect('state' in load(good)).toBe(true);
+    for (const bad of [null, 'x', { ...good, id: '1' }, { ...good, qty: undefined }, { ...good, arrivesDay: null }, { ...good, paid: 'a' },
+      { ...good, supplier: 'moon' }, { ...good, good: 'toString' }, { ...good, good: 'nope' }, { ...good, good: 3 }]) {
+      expect(load(bad)).toEqual({ error: 'corrupt' });
+    }
+  });
+
+  it('migrates a frozen v1 JSON fixture', async () => {
+    const fixture = (await import('../fixtures/v1-save.json')).default as Record<string, unknown>;
+    expect(fixture.orders).toBeUndefined();
+    const raw = JSON.stringify(fixture);
+    const r = deserialize(raw);
+    if (!('state' in r)) throw new Error(r.error);
+    expect(r.state).toMatchObject({ version: 2, orders: [], nextOrderId: 1, seed: 1, day: 1, cash: 500 });
+    expect(tick(r.state).state.day).toBe(2);
+  });
+});

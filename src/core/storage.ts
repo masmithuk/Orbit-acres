@@ -2,10 +2,14 @@ import { config } from './config';
 import { techModifiers } from './tech';
 import type { CropId, GameState, GoodId } from './state';
 
+/** Units physically held in the silo (excludes in-transit orders). */
+export function heldUnits(silo: GameState['silo']): number {
+  return Object.values(silo).reduce<number>((sum, n) => sum + (n ?? 0), 0);
+}
+
 /** Total units held in the silo (crops, seeds and goods) plus units reserved by in-transit orders. */
 export function siloUsed(state: GameState): number {
-  const held = Object.values(state.silo).reduce<number>((sum, n) => sum + (n ?? 0), 0);
-  return held + state.orders.reduce((sum, o) => sum + o.qty, 0);
+  return heldUnits(state.silo) + state.orders.reduce((sum, o) => sum + o.qty, 0);
 }
 
 /** Total storage capacity: silo (incl. tech bonus) if it stands, plus the farmhouse's houseCap while it stands. */
@@ -21,7 +25,7 @@ export function siloCapacity(state: GameState): number {
  */
 export function trimSilo(silo: GameState['silo'], keep: number): { silo: GameState['silo']; lost: number } {
   const out = { ...silo };
-  let over = Object.values(out).reduce<number>((n, q) => n + (q ?? 0), 0) - keep;
+  let over = heldUnits(out) - keep;
   let lost = 0;
   const cropIds = Object.keys(config.crops) as GoodId[];
   const others = (Object.keys(out) as GoodId[]).filter((g) => !cropIds.includes(g)).sort();
