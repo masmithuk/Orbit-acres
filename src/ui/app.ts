@@ -8,7 +8,7 @@ import { addEntry, deserialize } from '../core/save';
 import { tick } from '../core/tick';
 import { GridFarmView } from '../view/GridFarmView';
 import type { FarmView } from '../view/FarmView';
-import { renderBulkBar, renderBulkPreview, renderSelectionPanel, type BulkOption } from './bulkBar';
+import { renderBulkBar, renderBulkPreview, renderSelectionPanel, selectionStatus, type BulkOption } from './bulkBar';
 import { bootState, CORRUPT_NOTICE, pickSeed } from './boot';
 import { stepBattleFlow } from './battleFlow';
 import { createBattleBar } from './battleScreen';
@@ -295,11 +295,12 @@ export function startApp(root: HTMLElement): void {
     tilePanel.hidden = false;
     tilePanel.replaceChildren(
       h('h3', null, `(${x}, ${y}) ${describeTile(state, x, y)}`),
+      h('p', { class: 'selection-status', 'data-testid': 'tile-status' }, selectionStatus(state, [{ x, y }]).join(' · ')),
       ...(reason ? [h('p', { class: 'blocked' }, reason)] : []),
       ...(actions.length
         ? actions.map((a) =>
             h('button', { class: 'sheet-btn', onClick: () => { const prev = selected; selected = null; if (!dispatch(a)) { selected = prev; render(); } } }, actionLabel(state, a)))
-        : reason || why.length ? [] : [h('p', null, 'Nothing to do here right now.')]),
+        : []),
       ...why.map((w) => h('p', { class: 'blocked', 'data-testid': 'panel-why' }, w)),
     );
   }

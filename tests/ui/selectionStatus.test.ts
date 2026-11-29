@@ -43,3 +43,22 @@ describe('selectionStatus', () => {
     expect(selectionStatus({ ...s, silo: { 'seed:spudroot': 2 } }, t).join(' · ')).not.toContain('no seeds');
   });
 });
+
+describe('selectionStatus single tile', () => {
+  const one = [{ x: 6, y: 6 }];
+  it('shows live status for one tile each day', () => {
+    let s = planted(0);
+    expect(selectionStatus(s, one)).toEqual([`1 growing: ready in ${config.crops.spudroot.growDays} days`]);
+    s = tick(s).state;
+    expect(selectionStatus(s, one)[0]).toContain(`ready in ${config.crops.spudroot.growDays - 1} day`);
+    for (let i = 0; i < config.crops.spudroot.growDays - 1; i++) s = tick(s).state;
+    expect(selectionStatus(s, one)).toEqual([`1 ready (rots in ${config.rotAfterDays} days)`]);
+    s = tick(s).state;
+    expect(selectionStatus(s, one)).toEqual([`1 ready (rots in ${config.rotAfterDays - 1} days)`]);
+  });
+  it('empty tile without seeds and a lone structure', () => {
+    const s: GameState = withTile({ ...newGame(1), silo: {} }, 9, 9, { kind: 'structure', structure: { type: 'fence', hp: 3 } });
+    expect(selectionStatus(s, one)).toEqual(['1 empty (no seeds held)']);
+    expect(selectionStatus(s, [{ x: 9, y: 9 }])[0]).toMatch(/^fence 3\/\d+ hp$/);
+  });
+});

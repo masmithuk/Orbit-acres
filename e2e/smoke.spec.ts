@@ -282,7 +282,7 @@ test('select mode: panel updates after time advances (crops become ready -> Harv
   await nextDayUntil(page, () => page.locator('.tile.ready').first().isVisible());
   await expect(page.getByTestId('selection-count')).toHaveText('3 tiles selected');
   await expect(page.getByTestId('bulk-sel-harvest')).toHaveText('Harvest 3');
-  await expect(page.getByText('Nothing to do with these tiles right now.')).toHaveCount(0);
+  await expect(page.getByTestId('selection-status')).toContainText('3 ready');
 });
 
 test('next day: one press advances exactly one day and the ticker shows it; single-tile panel refreshes', async ({ page }) => {
@@ -293,14 +293,16 @@ test('next day: one press advances exactly one day and the ticker shows it; sing
   await t.click();
   await page.getByTestId('tile-panel').getByRole('button', { name: /^Plant .*Spudroot/ }).click();
   await t.click();
-  await expect(page.getByTestId('tile-panel')).toContainText('growing');
+  await expect(page.getByTestId('tile-status')).toContainText('1 growing: ready in 3 days');
   await page.getByTestId('next-day').click();
+  await expect(page.getByTestId('tile-status')).toContainText('1 growing: ready in 2 days');
   await expect(page.getByTestId('hud-day')).toHaveText('Day 2');
   await expect(page.locator('.ticker')).toContainText('Day 2.');
   await page.getByTestId('next-day').click();
   await expect(page.getByTestId('hud-day')).toHaveText('Day 3');
 
   await nextDayUntil(page, () => t.evaluate((e) => e.classList.contains('ready')));
+  await expect(page.getByTestId('tile-status')).toContainText('1 ready');
   await expect(page.getByTestId('tile-panel').getByRole('button', { name: 'Harvest' })).toBeVisible();
 });
 
