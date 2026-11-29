@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 
 test('smoke: play a short run, survive a wave, reload and continue', async ({ page }) => {
+  const errors: string[] = [];
+  // Console errors, except the browser's own fetch of the (absent) favicon; other failed loads are checked by URL.
+  page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('response', (r) => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) errors.push(`${r.status()} ${r.url()}`); });
   await page.goto('/?seed=42');
 
   await page.getByTestId('new-run').click();
@@ -127,10 +132,14 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   // Next day until the wave.
   await nextDayUntil(page, () => page.getByTestId('battle-bar').isVisible());
   await expect(page.getByTestId('battle-bar')).toBeVisible();
+  // Aliens are drawn by the overlay (sprites), not as tile glyphs.
+  await expect(page.locator('.alien-sprite')).not.toHaveCount(0);
+  await expect(page.locator('.tile', { hasText: /👾|🦇|🦀/ })).toHaveCount(0);
   await page.getByTestId('battle-speed').click(); // x2
 
   // Battle finishes -> results (repelled or lost, either is fine).
   await expect(page.getByTestId('results')).toBeVisible({ timeout: 30_000 });
+  expect(errors).toEqual([]);
   await page.getByTestId('results-continue').click();
 
   await expect(page.getByTestId('results')).toBeHidden();

@@ -149,7 +149,9 @@ export function startApp(root: HTMLElement): void {
 
   function startTimer(): void {
     stopTimer();
-    battleTimer = setInterval(stepBattle, fast ? config.battle.fastStepMs : config.battle.stepMs);
+    const ms = fast ? config.battle.fastStepMs : config.battle.stepMs;
+    view.setStepMs(ms);
+    battleTimer = setInterval(stepBattle, ms);
   }
 
   /** Wave-start autosave, then animate the battle. */

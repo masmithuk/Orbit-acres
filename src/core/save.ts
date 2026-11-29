@@ -57,7 +57,13 @@ export function deserialize(raw: string | null): LoadResult {
     return { error: 'corrupt' };
   }
   if (d.version === 1) data = { ...d, version: 2, orders: [], nextOrderId: 1 };
-  return { state: withAllPrices(data as GameState) };
+  return { state: withShots(withAllPrices(data as GameState)) };
+}
+
+/** Saves from before attack animations have no `battle.shots`; anything malformed becomes []. */
+function withShots(s: GameState): GameState {
+  if (!s.battle || Array.isArray(s.battle.shots)) return s;
+  return { ...s, battle: { ...s.battle, shots: [] } };
 }
 
 /**

@@ -12,5 +12,7 @@ export interface FarmView {
   setPicked(picked: ReadonlySet<number>): void;
   /** Select-mode gesture: `start` on pointer down over a tile, `over` for each further tile dragged across. */
   onTilePaint(cb: (x: number, y: number, phase: 'start' | 'over') => void): void;
+  /** Battle step length in ms (current speed), used for the alien glide between tiles. */
+  setStepMs(ms: number): void;
   destroy(): void;
 }

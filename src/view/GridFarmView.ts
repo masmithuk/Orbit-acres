@@ -1,7 +1,8 @@
 import { inLandingZone } from '../core/farm';
 import { h } from '../ui/dom';
-import { ALIEN_EMOJI, CROP_EMOJI, STRUCTURE_EMOJI } from '../ui/labels';
+import { CROP_EMOJI, STRUCTURE_EMOJI } from '../ui/labels';
 import type { BattleState, GameState, Tile } from '../core/state';
+import { BattleOverlay } from './battleOverlay';
 import type { FarmView } from './FarmView';
 
 function tileGlyph(t: Tile, landing: boolean): string {
@@ -12,9 +13,11 @@ function tileGlyph(t: Tile, landing: boolean): string {
   return '▫️';
 }
 
-/** CSS-grid farm: one cell per tile, delegated tap handling. */
+/** CSS-grid farm: one cell per tile, delegated tap handling, plus a battle overlay for aliens. */
 export class GridFarmView implements FarmView {
+  private wrap: HTMLElement | null = null;
   private grid: HTMLElement | null = null;
+  private readonly overlay = new BattleOverlay();
   private cells: HTMLElement[] = [];
   private selected: { x: number; y: number } | null = null;
   private tap: ((x: number, y: number) => void) | null = null;
@@ -54,7 +57,8 @@ export class GridFarmView implements FarmView {
     });
     window.addEventListener('pointerup', this.endPaint);
     window.addEventListener('pointercancel', this.endPaint);
-    el.append(this.grid);
+    this.wrap = h('div', { class: 'farm-wrap' }, this.grid, this.overlay.el);
+    el.append(this.wrap);
   }
 
   render(state: GameState, battle?: BattleState): void {
@@ -68,8 +72,6 @@ export class GridFarmView implements FarmView {
       grid.replaceChildren(...this.cells);
       grid.style.setProperty('--rows', String(height));
     }
-    const aliens = new Map<number, string>();
-    for (const a of battle?.aliens ?? []) aliens.set(a.y * w + a.x, ALIEN_EMOJI[a.type]);
     const sel = this.selected;
     tiles.forEach((t, i) => {
       const cell = this.cells[i];
@@ -77,10 +79,15 @@ export class GridFarmView implements FarmView {
       const x = i % w;
       const y = Math.floor(i / w);
       const landing = inLandingZone(state.map, x, y);
-      const glyph = aliens.get(i) ?? tileGlyph(t, landing);
+      const glyph = tileGlyph(t, landing);
       if (cell.textContent !== glyph) cell.textContent = glyph;
-      cell.className = `tile tile-${t.kind}${landing ? ' tile-landing' : ''}${t.crop?.ready ? ' ready' : ''}${sel && sel.x === i % w && sel.y === Math.floor(i / w) ? ' selected' : ''}${this.picked.has(i) ? ' picked' : ''}`;
+      cell.className = `tile tile-${t.kind}${landing ? ' tile-landing' : ''}${t.crop?.ready ? ' ready' : ''}${sel && sel.x === x && sel.y === y ? ' selected' : ''}${this.picked.has(i) ? ' picked' : ''}`;
     });
+    this.overlay.render(w, height, battle);
+  }
+
+  setStepMs(ms: number): void {
+    this.overlay.setStepMs(ms);
   }
 
   setSelected(pos: { x: number; y: number } | null): void {
@@ -116,7 +123,9 @@ export class GridFarmView implements FarmView {
   destroy(): void {
     window.removeEventListener('pointerup', this.endPaint);
     window.removeEventListener('pointercancel', this.endPaint);
-    this.grid?.remove();
+    this.overlay.clear();
+    this.wrap?.remove();
+    this.wrap = null;
     this.grid = null;
     this.cells = [];
     this.tap = null;

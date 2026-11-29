@@ -64,6 +64,15 @@ export interface BattleLossEvent {
   /** Units still held after a silo loss (trimmed to the remaining capacity). */
   goodsKept?: number;
 }
+/** One hit in a battle step, for the view's attack animations. Positions are [x, y] tiles. */
+export interface Shot {
+  from: [number, number];
+  to: [number, number];
+  kind: 'turret' | 'drone' | 'neighbour' | 'farmer';
+  targetId: number;
+  /** The hit dropped the target to 0 hp. */
+  killed: boolean;
+}
 export interface BattleState {
   step: number;
   aliens: Alien[];
@@ -74,6 +83,8 @@ export interface BattleState {
   neighbourStepsLeft: number;
   /** Bookkeeping for `losses.cause`: aliens spawned per type and each loss with its culprit. */
   tally: { spawned: Partial<Record<AlienType, number>>; events: BattleLossEvent[] };
+  /** Hits made in the most recent step (replaced every step). */
+  shots: Shot[];
 }
 
 export interface GameState {

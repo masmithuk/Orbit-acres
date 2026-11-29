@@ -13,6 +13,7 @@ import type {
   GameMap,
   GameState,
   Result,
+  Shot,
   StructureType,
   Tile,
 } from './state';
@@ -70,6 +71,7 @@ export function startBattle(state: GameState): GameState {
     farmer: { x: fx, y: fy },
     neighbourStepsLeft: 0,
     tally: { spawned, events: [] },
+    shots: [],
   };
   return { ...state, rng, battle };
 }
@@ -118,8 +120,13 @@ function damageStructure(sim: Sim, x: number, y: number, dmg: number, by: AlienT
   }
 }
 
+function hit(sim: Sim, from: XY, target: Alien, dmg: number, kind: Shot['kind']) {
+  target.hp -= dmg;
+  sim.b.shots.push({ from: [from[0], from[1]], to: [target.x, target.y], kind, targetId: target.id, killed: target.hp <= 0 });
+}
+
 /** Hits the nearest alien in range (dx²+dy² <= range², ties by id) matching `canHit`. */
-function shoot(sim: Sim, from: XY, range: number, dmg: number, canHit: (a: Alien) => boolean) {
+function shoot(sim: Sim, from: XY, range: number, dmg: number, kind: Shot['kind'], canHit: (a: Alien) => boolean) {
   let best: Alien | null = null;
   let bestD = Infinity;
   for (const a of alive(sim)) {
@@ -130,7 +137,7 @@ function shoot(sim: Sim, from: XY, range: number, dmg: number, canHit: (a: Alien
       bestD = d;
     }
   }
-  if (best) best.hp -= dmg;
+  if (best) hit(sim, from, best, dmg, kind);
 }
 
 function fire(sim: Sim) {
@@ -143,13 +150,14 @@ function fire(sim: Sim) {
     if (c.range === undefined || c.dmg === undefined) return;
     const antiAir = c.antiAir === true;
     const dmg = s.type === 'turret' ? c.dmg * turretDmgMult : c.dmg;
-    shoot(sim, [i % sim.map.w, Math.floor(i / sim.map.w)], c.range, dmg, (a) => flies(a) === antiAir);
+    const kind = s.type === 'drone' ? 'drone' : 'turret';
+    shoot(sim, [i % sim.map.w, Math.floor(i / sim.map.w)], c.range, dmg, kind, (a) => flies(a) === antiAir);
   });
   if (sim.b.neighbourStepsLeft > 0) {
     const fh = farmhouseAt(sim.map);
     const turret = config.structures.turret;
     if (fh && turret.range !== undefined && turret.dmg !== undefined) {
-      shoot(sim, fh, turret.range, turret.dmg, () => true);
+      shoot(sim, fh, turret.range, turret.dmg, 'neighbour', () => true);
     }
     sim.b.neighbourStepsLeft -= 1;
   }
@@ -212,7 +220,7 @@ function farmerActs(sim: Sim) {
   const [x, y] = stepToward(pos, [nearest.x, nearest.y]);
   sim.b.farmer = { x, y };
   const victim = alive(sim).find((a) => manhattan([x, y], [a.x, a.y]) <= f.reach);
-  if (victim) victim.hp -= f.dmg;
+  if (victim) hit(sim, [x, y], victim, f.dmg, 'farmer');
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -258,6 +266,7 @@ export function battleStep(state: GameState): GameState {
       losses: { ...prev.losses, structuresLost: prev.losses.structuresLost.slice(), cause: prev.losses.cause.slice() },
       farmer: { ...prev.farmer },
       tally: { spawned: { ...prev.tally.spawned }, events: prev.tally.events.slice() },
+      shots: [],
     },
   };
   fire(sim);

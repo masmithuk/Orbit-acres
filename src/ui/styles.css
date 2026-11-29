@@ -14,6 +14,12 @@ button:disabled { opacity: 0.4; cursor: default; }
 .farm-grid { display: grid; grid-template-columns: repeat(var(--cols, 16), 1fr); width: var(--board); user-select: none; background: #060912; border-radius: 6px; overflow: hidden; }
 .tile { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: calc(var(--board) / 16 * 0.7); line-height: 1; cursor: pointer; }
 .tile-wild { background: #10141f; }
+/* Battle overlay: alien sprites glide between tiles (transform only; no layout work). */
+.farm-wrap { position: relative; width: var(--board); }
+.battle-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: 6px; --step-ms: 200ms; }
+.alien-sprite { position: absolute; left: 0; top: 0; width: calc(100% / var(--cols, 16)); height: calc(100% / var(--rows, 16)); display: flex; align-items: center; justify-content: center; font-size: calc(var(--board) / 16 * 0.7); line-height: 1; transition: transform var(--step-ms) linear; will-change: transform; }
+.alien-glyph { display: block; }
+@media (prefers-reduced-motion: reduce) { .alien-sprite { transition: none; } }
 .tile-cleared { background: #1a2233; }
 /* Landing zone ring: hazard stripes over a darker space tint (nothing can be built here). */
 .tile-landing, .legend-swatch { background: repeating-linear-gradient(45deg, #070a12 0 4px, #2b2410 4px 8px); }

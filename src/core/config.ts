@@ -177,6 +177,8 @@ export const config = {
     /** UI animation: ms per battle step at normal and x2 speed. */
     stepMs: 200,
     fastStepMs: 100,
+    /** UI battle overlay: animation lengths (ms) and the most alien sprites drawn at once. */
+    anim: { spawnMs: 250, popMs: 250, tracerMs: 150, flashMs: 150, maxSprites: 60 },
     /** Farmer melee: dmg per step to one alien within `reach` (Manhattan). */
     farmer: { dmg: 2, reach: 1 },
     /** The `count` aliens nearest the farmhouse retreat. */
