@@ -44,9 +44,9 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   await expect(page.getByTestId('results')).toBeVisible({ timeout: 30_000 });
   await page.getByTestId('results-continue').click();
 
-  if (await page.getByTestId('game-over').isVisible()) return;
-
   await expect(page.getByTestId('results')).toBeHidden();
+  if ((await page.getByTestId('game-over').count()) > 0) return;
+
   const day = await page.getByTestId('hud-day').innerText();
   const cash = await cashNow(page);
 
@@ -65,8 +65,14 @@ async function fastForwardUntil(page: import('@playwright/test').Page, done: () 
   for (let i = 0; i < 40; i++) {
     if (await done()) return;
     const ff = page.getByTestId('ff');
-    if (await ff.isEnabled()) await ff.click();
-    await page.waitForTimeout(50);
+    if (await ff.isEnabled()) {
+      const dayBefore = await page.getByTestId('hud-day').innerText();
+      await ff.click();
+      // Wait for the fast-forward to take effect: the day moves on or a battle starts.
+      await expect
+        .poll(async () => (await page.getByTestId('hud-day').innerText()) !== dayBefore || (await done()), { timeout: 10_000 })
+        .toBe(true);
+    }
   }
   throw new Error('fast-forward condition never met');
 }
