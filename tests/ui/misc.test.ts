@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { newGame } from '../../src/core/newGame';
 import { blockedReason } from '../../src/ui/contextActions';
-import { maxAmount, maxBuyQty, stepAmount } from '../../src/ui/marketPanel';
+import { buyBlockedReason, maxAmount, maxBuyQty, parseAmount, stepAmount } from '../../src/ui/marketPanel';
 import { buyPrice } from '../../src/core/market';
 import { createPriceTracker } from '../../src/ui/priceTracker';
 import { h } from '../../src/ui/dom';
@@ -67,5 +67,39 @@ describe('amount control', () => {
     const poor = { ...s, cash: 25 };
     expect(maxAmount(poor, 'fencePart')).toBe(Math.floor(25 / buyPrice(poor, 'fencePart'))); // cash-limited
     expect(maxAmount({ ...s, cash: 0 }, 'fencePart')).toBe(1);
+  });
+});
+
+describe('parseAmount', () => {
+  it('falls back to 1 for empty, non-numeric, non-integer and < 1', () => {
+    for (const raw of ['', '  ', 'abc', '2.5', '-3', '0', 'NaN', '1e1x']) expect(parseAmount(raw, 50)).toBe(1);
+  });
+  it('accepts integers and clamps to max when max >= 1', () => {
+    expect(parseAmount('25', 50)).toBe(25);
+    expect(parseAmount('999', 50)).toBe(50);
+    expect(parseAmount('50', 50)).toBe(50);
+  });
+  it('does not clamp above when max < 1', () => {
+    expect(parseAmount('999', 0)).toBe(999);
+  });
+});
+
+describe('stepAmount bounds', () => {
+  it('±10 floors at 1 and caps at max', () => {
+    expect(stepAmount(5, -10, 50)).toBe(1);
+    expect(stepAmount(15, -10, 50)).toBe(5);
+    expect(stepAmount(45, 10, 50)).toBe(50);
+    expect(stepAmount(50, 1, 50)).toBe(50);
+    expect(stepAmount(5, 10, 0)).toBe(15); // max < 1: no upper clamp
+    expect(stepAmount(5, 10)).toBe(15);
+  });
+});
+
+describe('buyBlockedReason', () => {
+  it('names why a buy is impossible', () => {
+    const s = { ...newGame(1), silo: {}, cash: 100000 };
+    expect(buyBlockedReason(s, 'fencePart')).toBeNull();
+    expect(buyBlockedReason({ ...s, cash: 0 }, 'fencePart')).toBe("Can't afford");
+    expect(buyBlockedReason({ ...s, silo: { fencePart: 110 } }, 'fencePart')).toBe('No storage space');
   });
 });

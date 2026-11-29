@@ -20,6 +20,21 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
 
   // Buy 1 spudroot seed.
   const seedRow = page.locator('.good', { hasText: 'Spudroot seed' });
+  // Typed amount from Core Worlds: focus + typed text survive re-renders; confirm uses the typed amount.
+  await page.getByTestId('chip-seed:spudroot-core').click();
+  const amt = page.getByTestId('amt-seed:spudroot');
+  await amt.click();
+  await amt.fill('25');
+  await expect(page.getByTestId('buy-seed:spudroot')).toContainText('Buy 25 ·');
+  await page.waitForTimeout(500);
+  await expect(amt).toBeFocused();
+  await expect(amt).toHaveValue('25');
+  await page.getByTestId('buy-seed:spudroot').click();
+  await expect(page.getByTestId('confirm-dialog')).toContainText(/^Buy 25 × .*Spudroot seed from Core Worlds/);
+  await page.getByTestId('cancel-buy').click();
+  await page.getByTestId('chip-seed:spudroot-orbital').click();
+  await page.getByTestId('min-seed:spudroot').click();
+  await expect(amt).toHaveValue('1');
   // Cancel leaves everything untouched; Confirm dispatches.
   const cashPreBuy = await cashNow(page);
   await page.getByTestId('buy-seed:spudroot').click();

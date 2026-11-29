@@ -298,7 +298,7 @@ export function startApp(root: HTMLElement): void {
     tabBtns.forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
     if (tab === 'market') {
       market.render(state, dispatch, prices.prev(), confirmDialog);
-      panel.replaceChildren(market.el);
+      if (panel.firstChild !== market.el || panel.childNodes.length !== 1) panel.replaceChildren(market.el);
     } else if (tab === 'tech') {
       renderTechPanel(techEl, state, dispatch);
       panel.replaceChildren(techEl);

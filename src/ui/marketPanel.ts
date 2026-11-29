@@ -35,9 +35,24 @@ export function maxBuyQty(state: GameState, good: GoodId, supplier: SupplierId =
   return Math.max(0, Math.min(Math.floor(state.cash / quote(state, good, 1, supplier).unit), free));
 }
 
-/** Next amount after pressing − (-1) or + (+1); never below 1. */
-export function stepAmount(n: number, delta: 1 | -1): number {
-  return Math.max(1, n + delta);
+/** Next amount after a step button (±1, ±10): floors at 1, caps at `max` when max >= 1. */
+export function stepAmount(n: number, delta: number, max = 0): number {
+  const v = Math.max(1, n + delta);
+  return max >= 1 ? Math.min(v, max) : v;
+}
+
+/** Clamp typed text to an amount: empty/NaN/non-integer/< 1 -> 1; above `max` -> max (when max >= 1). */
+export function parseAmount(raw: string, max = 0): number {
+  const t = raw.trim();
+  const v = /^\d+$/.test(t) ? Number(t) : 1;
+  const n = Math.max(1, v);
+  return max >= 1 ? Math.min(n, max) : n;
+}
+
+/** Why a buy is impossible right now, or null when at least 1 unit can be bought. */
+export function buyBlockedReason(state: GameState, good: GoodId, supplier: SupplierId = DEFAULT_SUPPLIER): string | null {
+  if (maxBuyQty(state, good, supplier) >= 1) return null;
+  return siloCapacity(state) - siloUsed(state) < 1 ? 'No storage space' : "Can't afford";
 }
 
 /** Amount the Max button sets: what a buy can afford and store, but at least 1. */
@@ -45,20 +60,28 @@ export function maxAmount(state: GameState, good: GoodId, supplier: SupplierId =
   return Math.max(1, maxBuyQty(state, good, supplier));
 }
 
+interface Ctx {
+  state: GameState;
+  dispatch: (a: Action) => boolean;
+  prev: Record<string, number>;
+  confirm: (message: string, onConfirm: () => void) => void;
+}
+
 /** Market tab; the previous day's prices (for the % change) are tracked by the app. */
 export function createMarketPanel(): MarketPanel {
   const el = h('div', { class: 'market' });
-  /** Per-row amount, kept across re-renders; absent means 1. */
+  /** Per-row clamped amount, kept across re-renders; absent means 1. */
   const amounts = new Map<GoodId, number>();
   /** Per-row chosen supplier, kept across re-renders; absent means the default. */
   const suppliers = new Map<GoodId, SupplierId>();
+  /** Latest render arguments; row closures read this so they never act on stale state. */
+  let cur: Ctx;
+  /** Updates a row's label text nodes in place (no DOM rebuild), keyed by good. Reset every draw. */
+  let syncs = new Map<GoodId, () => void>();
 
-  function draw(
-    state: GameState,
-    dispatch: (a: Action) => boolean,
-    prevPrices: Record<string, number>,
-    confirm: (message: string, onConfirm: () => void) => void,
-  ): void {
+  function draw(): void {
+    syncs = new Map();
+    const { state, prev: prevPrices } = cur;
     const prices = state.markets.local.prices;
     const forecast = techModifiers(state).forecast;
     const btn = (label: string, attrs: Record<string, string | boolean>, onClick: () => void, cls = 'qty') =>
@@ -67,53 +90,90 @@ export function createMarketPanel(): MarketPanel {
     const row = (good: GoodId, sellOnly: boolean) => {
       const buy = buyPrice(state, good);
       const sell = sellPrice(state, good);
-      const held = state.silo[good] ?? 0;
       const prev = prevPrices[good];
       const pct = prev ? ((prices[good] - prev) / prev) * 100 : 0;
       const arrow = pct > 0.05 ? '↑' : pct < -0.05 ? '↓' : '–';
-      const sup = suppliers.get(good) ?? DEFAULT_SUPPLIER;
-      const maxBuy = maxBuyQty(state, good, sup);
-      const n = Math.max(1, amounts.get(good) ?? 1);
-      const q = sellOnly ? null : quote(state, good, n, sup);
-      const sellN = Math.min(n, held);
       const name = goodLabel(good);
-      const maxN = sellOnly ? Math.max(1, held) : maxAmount(state, good, sup);
-      const setN = (v: number) => { amounts.set(good, v); draw(state, dispatch, prevPrices, confirm); };
-      const trade = (action: Action) => {
-        amounts.delete(good);
-        if (!dispatch(action)) amounts.set(good, n);
+      const held = () => cur.state.silo[good] ?? 0;
+      const sup = () => suppliers.get(good) ?? DEFAULT_SUPPLIER;
+      /** Upper clamp for typing/stepping: what can be bought, or what is held for produce (0 = unbounded). */
+      const clampMax = () => (sellOnly ? held() : maxBuyQty(cur.state, good, sup()));
+      /** Value the Max button sets. */
+      const maxN = () => (sellOnly ? Math.max(1, held()) : maxAmount(cur.state, good, sup()));
+      const input = h('input', {
+        class: 'amt-input', type: 'number', inputmode: 'numeric', min: 1, step: 1,
+        value: String(Math.max(1, amounts.get(good) ?? 1)),
+        'aria-label': `${name} amount`, 'data-testid': `amt-${good}`, 'data-good': good,
+      });
+      /** Clamped amount from the input's current text. */
+      const read = () => parseAmount(input.value, clampMax());
+      const buyBtn = sellOnly ? null : h('button', { class: 'qty trade', 'data-testid': `buy-${good}`, onClick: () => {
+        const n = read();
+        const { state: st, confirm, dispatch } = cur;
+        const q = quote(st, good, n, sup());
+        confirm(
+          `Buy ${n} × ${name} from ${findSupplier(sup())!.name} for ${money(q.total)} — arrives day ${q.arrivesDay} (in ${q.arrivesDay - st.day} ${q.arrivesDay - st.day === 1 ? 'day' : 'days'}). Cash after: ${money(st.cash - q.total)}`,
+          () => { amounts.delete(good); dispatch({ type: 'buy', good, qty: n, supplier: sup() }); });
+      } });
+      const sellBtn = h('button', { class: 'qty trade', 'data-testid': `sell-${good}`, onClick: () => {
+        const sellN = Math.min(read(), held());
+        const ok = cur.dispatch({ type: 'sell', good, qty: sellN });
+        if (ok) amounts.delete(good);
+      } });
+      const nameEl = h('span', { class: 'good-name' });
+      const reasonEl = sellOnly ? null : h('span', { class: 'reason', 'data-testid': `reason-${good}`, role: 'status' });
+      const sync = () => {
+        const { state: st } = cur;
+        const n = read();
+        const sellN = Math.min(n, held());
+        nameEl.textContent = `${name} ×${held()}`;
+        if (buyBtn) {
+          const reason = buyBlockedReason(st, good, sup());
+          buyBtn.textContent = `Buy ${n} · ${money(quote(st, good, n, sup()).total)}`;
+          buyBtn.toggleAttribute('disabled', reason !== null);
+          if (reasonEl) reasonEl.textContent = reason ?? '';
+        }
+        sellBtn.textContent = `Sell ${sellN || n} · ${money((sellN || n) * sellPrice(st, good))}`;
+        sellBtn.toggleAttribute('disabled', held() < 1);
       };
-      return h('div', { class: 'good' },
+      syncs.set(good, sync);
+      const commit = () => { const n = read(); input.value = String(n); amounts.set(good, n); sync(); };
+      input.addEventListener('input', () => { amounts.set(good, read()); sync(); });
+      input.addEventListener('blur', commit);
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { commit(); input.blur(); } });
+      /** Set amount from a button: clamp, redraw. */
+      const setN = (v: number) => { amounts.set(good, v); draw(); };
+      const step = (label: string, d: number) =>
+        btn(label, { 'aria-label': `${d > 0 ? 'Add' : 'Subtract'} ${Math.abs(d)}`, 'data-testid': `step-${good}-${d}` },
+          () => setN(stepAmount(read(), d, clampMax())));
+      const chg = h('span', { class: `chg ${arrow === '↑' ? 'up' : arrow === '↓' ? 'down' : ''}` }, `${arrow} ${Math.abs(pct).toFixed(1)}%`);
+      const r = h('div', { class: 'good' },
         h('div', { class: 'good-head' },
-          h('span', { class: 'good-name' }, `${name} ×${held}`),
+          nameEl,
           sellOnly ? null : h('span', null, `Buy ${buy.toFixed(1)}`),
           h('span', null, `Sell ${sell.toFixed(1)}`),
-          h('span', { class: `chg ${arrow === '↑' ? 'up' : arrow === '↓' ? 'down' : ''}` }, `${arrow} ${Math.abs(pct).toFixed(1)}%`),
+          chg,
           forecast ? h('span', { class: 'fc', title: 'Next-day trend' }, TREND[forecastTrend(state, good)]) : null,
         ),
         sellOnly ? null : h('div', { class: 'chips', role: 'group', 'aria-label': 'Supplier' },
           ...supplierChips(state, good).map((c) =>
             h('button', {
-              class: `chip${c.id === sup ? ' on' : ''}`,
-              'aria-pressed': c.id === sup ? 'true' : 'false',
+              class: `chip${c.id === sup() ? ' on' : ''}`,
+              'aria-pressed': c.id === sup() ? 'true' : 'false',
               'data-testid': `chip-${good}-${c.id}`,
-              onClick: () => { suppliers.set(good, c.id); draw(state, dispatch, prevPrices, confirm); },
+              onClick: () => { suppliers.set(good, c.id); amounts.set(good, parseAmount(input.value, maxBuyQty(cur.state, good, c.id))); draw(); },
             }, h('span', { class: 'chip-name' }, c.name), h('span', null, `${c.price} · ${c.day}`)))),
         h('div', { class: 'good-btns' },
-          btn('−', { disabled: n <= 1, 'aria-label': 'Less' }, () => setN(stepAmount(n, -1))),
-          h('span', { class: 'amt', 'data-testid': `amt-${good}` }, String(n)),
-          btn('+', { 'aria-label': 'More' }, () => setN(stepAmount(n, 1))),
-          btn('Max', { 'data-testid': `max-${good}` }, () => setN(maxN)),
+          btn('Min', { 'data-testid': `min-${good}` }, () => setN(1)),
+          input,
+          btn('Max', { 'data-testid': `max-${good}` }, () => setN(maxN())),
         ),
-        h('div', { class: 'good-btns' },
-          q === null ? null : btn(`Buy ${n} · ${money(q.total)}`, { disabled: n > maxBuy, 'data-testid': `buy-${good}` }, () =>
-            confirm(
-              `Buy ${n} × ${name} from ${findSupplier(sup)!.name} for ${money(q.total)} — arrives day ${q.arrivesDay} (in ${q.arrivesDay - state.day} ${q.arrivesDay - state.day === 1 ? 'day' : 'days'}). Cash after: ${money(state.cash - q.total)}`,
-              () => trade({ type: 'buy', good, qty: n, supplier: sup })), 'qty trade'),
-          btn(`Sell ${sellN || n} · ${money((sellN || n) * sell)}`, { disabled: held < 1, 'data-testid': `sell-${good}` }, () =>
-            trade({ type: 'sell', good, qty: sellN }), 'qty trade'),
-        ),
+        h('div', { class: 'good-btns steps' }, step('−10', -10), step('−1', -1), step('+1', 1), step('+10', 10)),
+        h('div', { class: 'good-btns' }, buyBtn, sellBtn),
+        reasonEl,
       );
+      sync();
+      return r;
     };
 
     const transit = state.orders.length === 0
@@ -133,8 +193,15 @@ export function createMarketPanel(): MarketPanel {
 
   return {
     el,
-    render(state, dispatch, prevPrices, confirm) {
-      draw(state, dispatch, prevPrices, confirm);
+    render(state, dispatch, prev, confirm) {
+      cur = { state, dispatch, prev, confirm };
+      const active = document.activeElement;
+      if (active instanceof HTMLInputElement && el.contains(active)) {
+        // Typing: never rebuild (would drop focus/caret/typed text); refresh label text only.
+        syncs.get(active.dataset.good as GoodId)?.();
+        return;
+      }
+      draw();
     },
   };
 }
