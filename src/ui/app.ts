@@ -60,7 +60,7 @@ export function startApp(root: HTMLElement): void {
   const panel = h('div', { class: 'panel' });
   const toast = h('div', { class: 'toast', role: 'status', 'data-testid': 'toast', hidden: true });
   const overlay = h('div', { class: 'overlay', hidden: true });
-  const nextDay = h('button', { class: 'ff', 'data-testid': 'next-day', onClick: () => doNextDay() }, 'Next day ▶');
+  const nextDay = h('button', { class: 'next-day', 'data-testid': 'next-day', onClick: () => doNextDay() }, 'Next day ▶');
   const battleBar = createBattleBar({
     onPanic: (kind) => {
       const r = apply(state, { type: 'panic', kind });
@@ -79,7 +79,7 @@ export function startApp(root: HTMLElement): void {
   });
   battleBar.el.hidden = true;
   const tabBtns = (['market', 'tech', 'log'] as Tab[]).map((t) =>
-    h('button', { class: 'tab', 'data-tab': t, onClick: () => { tab = t; render(); } }, t[0]!.toUpperCase() + t.slice(1)),
+    h('button', { class: 'tab', 'data-tab': t, onClick: () => { tab = t; openMenu = null; render(); } }, t[0]!.toUpperCase() + t.slice(1)),
   );
 
   const view: FarmView = new GridFarmView();
@@ -125,6 +125,7 @@ export function startApp(root: HTMLElement): void {
   function doNextDay(): void {
     if (state.status !== 'playing' || state.battle) return;
     const r = tick(state);
+    openMenu = null;
     ticker.push([`Day ${r.state.day}.`, ...r.events.map(describeEvent)]);
     state = r.state;
     if (state.battle) {

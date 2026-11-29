@@ -3,6 +3,8 @@ import {
   plantAllActions, repairActions, repairAllActions, runBatch, sellAllProduceActions, type TilePos,
 } from '../core/batch';
 import { config } from '../core/config';
+import { tileAt } from '../core/farm';
+import { maxHp } from '../core/structures';
 import { techModifiers } from '../core/tech';
 import { h } from './dom';
 import { selectionTiles, type Selection } from './selection';
@@ -87,6 +89,54 @@ export function selectionOptions(state: GameState, tiles: TilePos[]): BulkOption
   return out;
 }
 
+const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
+
+/** Live status of the selected tiles from the current state (growing/ready/empty/wild/structures). Pure. */
+export function selectionStatus(state: GameState, tiles: TilePos[]): string[] {
+  const mods = techModifiers(state);
+  let wild = 0;
+  let empty = 0;
+  let growing = 0;
+  let nextReady = Infinity;
+  let ready = 0;
+  let rotIn = Infinity;
+  const structures = new Map<StructureType, { n: number; hp: number; max: number }>();
+  for (const p of tiles) {
+    const t = tileAt(state.map, p.x, p.y);
+    if (!t) continue;
+    if (t.kind === 'wild') wild++;
+    else if (t.kind === 'cleared') empty++;
+    else if (t.crop) {
+      if (t.crop.ready) {
+        ready++;
+        rotIn = Math.min(rotIn, Math.max(1, config.rotAfterDays - t.crop.daysReady));
+      } else {
+        growing++;
+        const total = Math.max(config.techEffects.minGrowDays, config.crops[t.crop.id].growDays + mods.growDaysDelta);
+        nextReady = Math.min(nextReady, Math.max(1, total - t.crop.growth));
+      }
+    }
+    if (t.structure) {
+      const max = maxHp(state, t.structure.type);
+      const cur = structures.get(t.structure.type);
+      if (!cur) structures.set(t.structure.type, { n: 1, hp: t.structure.hp, max });
+      else structures.set(t.structure.type, { n: cur.n + 1, hp: Math.min(cur.hp, t.structure.hp), max });
+    }
+  }
+  const out: string[] = [];
+  if (growing) out.push(`${growing} growing: ready in ${days(nextReady)}`);
+  if (ready) out.push(`${ready} ready (rots in ${days(rotIn)})`);
+  if (empty) {
+    const seeds = (Object.keys(config.crops) as CropId[]).some((c) => (state.silo[`seed:${c}`] ?? 0) > 0);
+    out.push(`${empty} empty${seeds ? '' : ' (no seeds held)'}`);
+  }
+  if (wild) out.push(`${wild} wild`);
+  for (const [type, v] of structures) {
+    out.push(v.n === 1 ? `${type} ${v.hp}/${v.max} hp` : `${v.n} ${type} (lowest ${v.hp}/${v.max} hp)`);
+  }
+  return out;
+}
+
 // ---- rendering -----------------------------------------------------------------------------
 
 export interface OptionHandlers {
@@ -146,13 +196,14 @@ export interface SelectionPanelProps extends OptionHandlers {
 /** Tile-panel content while select mode is on. */
 export function renderSelectionPanel(el: HTMLElement, p: SelectionPanelProps): void {
   const n = p.selection.size;
-  const options = p.disabled ? [] : selectionOptions(p.state, selectionTiles(p.selection, p.state.map.w));
+  const tiles = selectionTiles(p.selection, p.state.map.w);
+  const options = p.disabled ? [] : selectionOptions(p.state, tiles);
   el.replaceChildren(
     h('h3', { 'data-testid': 'selection-count' }, n ? `${n} tile${n === 1 ? '' : 's'} selected` : 'Select mode: tap or drag tiles'),
     h('div', { class: 'bulk-row' },
       h('button', { class: 'bulk-btn', 'data-testid': 'select-all-cleared', disabled: p.disabled, onClick: p.onSelectAllCleared }, 'Select all cleared'),
       h('button', { class: 'bulk-btn', 'data-testid': 'select-clear', disabled: p.disabled || n === 0, onClick: p.onClearSelection }, 'Clear selection')),
-    ...(n && !options.length ? [h('p', { class: 'blocked' }, 'Nothing to do with these tiles right now.')] : []),
+    ...(n ? [h('p', { class: 'selection-status', 'data-testid': 'selection-status' }, selectionStatus(p.state, tiles).join(' · '))] : []),
     h('div', { class: 'bulk-row' }, ...renderOptions(options, p)),
   );
 }

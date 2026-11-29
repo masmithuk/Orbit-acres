@@ -58,7 +58,7 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   await expect(tile).toHaveClass(/tile-plot/);
 
   // Next day until ready, then harvest.
-  await fastForwardUntil(page, () => tile.evaluate((el) => el.classList.contains('ready')));
+  await nextDayUntil(page, () => tile.evaluate((el) => el.classList.contains('ready')));
   await expect(seedRow.locator('.good-name')).toHaveText(/×4/); // 3 left after planting + the delivered seed
   await tile.click();
   await page.getByTestId('tile-panel').getByRole('button', { name: 'Harvest' }).click();
@@ -91,7 +91,7 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   await page.getByTestId('confirm-buy').click();
   await expect(page.getByTestId('hud-transit')).toHaveText('📦 1 arriving');
   await expect(kitRow.locator('.good-name')).toHaveText(/×1/); // not delivered yet
-  await fastForwardUntil(page, async () => (await page.getByTestId('hud-transit').count()) === 0);
+  await nextDayUntil(page, async () => (await page.getByTestId('hud-transit').count()) === 0);
   await expect(page.getByTestId('transit-empty')).toHaveText('Nothing on the way');
   await expect(kitRow.locator('.good-name')).toHaveText(/×2/);
   await tile.click();
@@ -113,7 +113,7 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   await page.getByTestId('min-seed:spudroot').click();
 
   // Next day until the wave.
-  await fastForwardUntil(page, () => page.getByTestId('battle-bar').isVisible());
+  await nextDayUntil(page, () => page.getByTestId('battle-bar').isVisible());
   await expect(page.getByTestId('battle-bar')).toBeVisible();
   await page.getByTestId('battle-speed').click(); // x2
 
@@ -139,7 +139,7 @@ async function cashNow(page: import('@playwright/test').Page): Promise<number> {
 }
 
 /** Presses Next day until `done()` holds (bounded). One press = one day, so the bound is generous. */
-async function fastForwardUntil(page: import('@playwright/test').Page, done: () => Promise<boolean>): Promise<void> {
+async function nextDayUntil(page: import('@playwright/test').Page, done: () => Promise<boolean>): Promise<void> {
   for (let i = 0; i < 60; i++) {
     if (await done()) return;
     const next = page.getByTestId('next-day');
@@ -198,7 +198,7 @@ test('bulk: plant 3 tiles via select mode (drag), harvest all with preview, resu
   await expect(page.locator('.tile.picked')).toHaveCount(0);
   await expect(page.getByTestId('tile-panel')).toBeHidden();
 
-  await fastForwardUntil(page, () => page.getByTestId('bulk-harvest-all').isVisible());
+  await nextDayUntil(page, () => page.getByTestId('bulk-harvest-all').isVisible());
   await expect(page.getByTestId('bulk-harvest-all')).toHaveText('Harvest all (3)');
   await page.getByTestId('bulk-harvest-all').click();
   await expect(page.getByTestId('bulk-lines')).toContainText('Harvest 3 tiles: +12 🥔 Spudroot');
@@ -279,7 +279,7 @@ test('select mode: panel updates after time advances (crops become ready -> Harv
   // Selection persists; nothing to harvest yet.
   await expect(page.getByTestId('selection-count')).toHaveText('3 tiles selected');
   await expect(page.getByTestId('bulk-sel-harvest')).toHaveCount(0);
-  await fastForwardUntil(page, () => page.locator('.tile.ready').first().isVisible());
+  await nextDayUntil(page, () => page.locator('.tile.ready').first().isVisible());
   await expect(page.getByTestId('selection-count')).toHaveText('3 tiles selected');
   await expect(page.getByTestId('bulk-sel-harvest')).toHaveText('Harvest 3');
   await expect(page.getByText('Nothing to do with these tiles right now.')).toHaveCount(0);
@@ -300,6 +300,27 @@ test('next day: one press advances exactly one day and the ticker shows it; sing
   await page.getByTestId('next-day').click();
   await expect(page.getByTestId('hud-day')).toHaveText('Day 3');
 
-  await fastForwardUntil(page, () => t.evaluate((e) => e.classList.contains('ready')));
+  await nextDayUntil(page, () => t.evaluate((e) => e.classList.contains('ready')));
   await expect(page.getByTestId('tile-panel').getByRole('button', { name: 'Harvest' })).toBeVisible();
+});
+
+test('select mode: with no seeds held the panel status changes every day', async ({ page }) => {
+  await page.goto('/?seed=42');
+  await page.getByTestId('new-run').click();
+  await page.getByTestId('select-toggle').click();
+  for (const x of [6, 7, 8, 9]) await page.locator(`.tile[data-x="${x}"][data-y="6"]`).click();
+  await page.getByTestId('bulk-sel-plant').click();
+  await page.getByTestId('bulk-sel-plant-spudroot').click();
+  await page.getByTestId('bulk-confirm').click();
+  await expect(page.locator('.tile.tile-plot')).toHaveCount(4);
+  const status = page.getByTestId('selection-status');
+  await expect(status).toContainText('4 growing');
+  let prev = await status.innerText();
+  for (let i = 0; i < 3; i++) {
+    await page.getByTestId('next-day').click();
+    await expect.poll(async () => status.innerText()).not.toBe(prev);
+    prev = await status.innerText();
+  }
+  await expect(status).toContainText('4 ready');
+  await expect(page.getByTestId('bulk-sel-harvest')).toHaveText('Harvest 4');
 });
