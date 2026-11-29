@@ -1,5 +1,5 @@
 import { config } from './config';
-import type { GameState, GoodId, Tile } from './state';
+import type { GameState, Tile } from './state';
 
 export function newGame(seed: number): GameState {
   const { w, h } = config.map;
@@ -23,8 +23,7 @@ export function newGame(seed: number): GameState {
     cash: config.startCash,
     map: { w, h, tiles },
     silo: { ...config.startSeeds },
-    // Task 3 fills prices.
-    markets: { local: { prices: {} as Record<GoodId, number>, shocks: [] } },
+    markets: { local: { prices: { ...config.market.basePrices }, shocks: [] } },
     tech: [],
     // Task 6 replaces.
     nextWave: { day: config.firstWaveDay, aliens: [] },
