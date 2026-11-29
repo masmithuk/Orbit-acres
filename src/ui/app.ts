@@ -2,10 +2,10 @@ import { apply } from '../core/apply';
 import { runBatch, summarizeBatch } from '../core/batch';
 import { config } from '../core/config';
 import { score } from '../core/endgame';
-import { fastForward } from '../core/fastForward';
 import { finishBattle } from '../core/finishBattle';
 import { newGame } from '../core/newGame';
 import { addEntry, deserialize } from '../core/save';
+import { tick } from '../core/tick';
 import { GridFarmView } from '../view/GridFarmView';
 import type { FarmView } from '../view/FarmView';
 import { renderBulkBar, renderBulkPreview, renderSelectionPanel, type BulkOption } from './bulkBar';
@@ -60,7 +60,7 @@ export function startApp(root: HTMLElement): void {
   const panel = h('div', { class: 'panel' });
   const toast = h('div', { class: 'toast', role: 'status', 'data-testid': 'toast', hidden: true });
   const overlay = h('div', { class: 'overlay', hidden: true });
-  const ff = h('button', { class: 'ff', 'data-testid': 'ff', onClick: () => doFastForward() }, 'Fast-forward ▶▶');
+  const nextDay = h('button', { class: 'ff', 'data-testid': 'next-day', onClick: () => doNextDay() }, 'Next day ▶');
   const battleBar = createBattleBar({
     onPanic: (kind) => {
       const r = apply(state, { type: 'panic', kind });
@@ -88,7 +88,7 @@ export function startApp(root: HTMLElement): void {
   view.onTilePaint(paintTile);
 
   root.replaceChildren(
-    h('div', { class: 'game' }, hud, board, bulkBar, tilePanel, battleBar.el, ticker.strip, ff, h('div', { class: 'tabs' }, ...tabBtns), panel),
+    h('div', { class: 'game' }, hud, board, bulkBar, tilePanel, battleBar.el, ticker.strip, nextDay, h('div', { class: 'tabs' }, ...tabBtns), panel),
     toast,
     overlay,
   );
@@ -121,12 +121,12 @@ export function startApp(root: HTMLElement): void {
     return true;
   }
 
-  function doFastForward(): void {
+  /** Exactly one tick (one day); the ticker shows that day's events. A wave arrival starts the battle. */
+  function doNextDay(): void {
     if (state.status !== 'playing' || state.battle) return;
-    const ffr = fastForward(state);
-    const lines = [`Fast-forwarded ${ffr.days} day${ffr.days === 1 ? '' : 's'}.`, ...ffr.events.map(describeEvent)];
-    ticker.push(lines);
-    state = ffr.state;
+    const r = tick(state);
+    ticker.push([`Day ${r.state.day}.`, ...r.events.map(describeEvent)]);
+    state = r.state;
     if (state.battle) {
       startBattleFlow();
     } else {
@@ -384,7 +384,7 @@ export function startApp(root: HTMLElement): void {
     view.render(state, state.battle ?? undefined);
     ticker.render(state);
     const inBattle = state.battle !== null;
-    ff.toggleAttribute('disabled', state.status !== 'playing' || inBattle);
+    nextDay.toggleAttribute('disabled', state.status !== 'playing' || inBattle);
     battleBar.el.hidden = !inBattle || state.battle?.done === true;
     if (inBattle) battleBar.update(state, fast);
     tabBtns.forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));

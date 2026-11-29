@@ -57,7 +57,7 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   await page.getByTestId('tile-panel').getByRole('button', { name: /^Plant .*Spudroot/ }).click();
   await expect(tile).toHaveClass(/tile-plot/);
 
-  // Fast-forward until ready, then harvest.
+  // Next day until ready, then harvest.
   await fastForwardUntil(page, () => tile.evaluate((el) => el.classList.contains('ready')));
   await expect(seedRow.locator('.good-name')).toHaveText(/×4/); // 3 left after planting + the delivered seed
   await tile.click();
@@ -105,14 +105,14 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   await amt2.fill('7');
   await page.locator('[data-testid=transit-row], [data-testid=transit-empty]').first().evaluate((e) => { (e as unknown as { __old: boolean }).__old = true; });
   const dayBefore = Number((await page.getByTestId('hud-day').innerText()).replace(/\D/g, ''));
-  await page.getByTestId('ff').dispatchEvent('click'); // no blur: mimics iOS tap while the keyboard is up
+  await page.getByTestId('next-day').dispatchEvent('click'); // no blur: mimics iOS tap while the keyboard is up
   await expect.poll(async () => Number((await page.getByTestId('hud-day').innerText()).replace(/\D/g, '')) > dayBefore || (await page.getByTestId('battle-bar').isVisible())).toBe(true);
   await expect(page.locator('[data-testid=transit-row], [data-testid=transit-empty]').first()).not.toHaveJSProperty('__old', true);
   await expect(amt2).toHaveValue('7');
   await expect(amt2).toBeFocused();
   await page.getByTestId('min-seed:spudroot').click();
 
-  // Fast-forward to the wave.
+  // Next day until the wave.
   await fastForwardUntil(page, () => page.getByTestId('battle-bar').isVisible());
   await expect(page.getByTestId('battle-bar')).toBeVisible();
   await page.getByTestId('battle-speed').click(); // x2
@@ -138,20 +138,21 @@ async function cashNow(page: import('@playwright/test').Page): Promise<number> {
   return Number(txt.replace(/[^0-9.-]/g, ''));
 }
 
+/** Presses Next day until `done()` holds (bounded). One press = one day, so the bound is generous. */
 async function fastForwardUntil(page: import('@playwright/test').Page, done: () => Promise<boolean>): Promise<void> {
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 60; i++) {
     if (await done()) return;
-    const ff = page.getByTestId('ff');
-    if (await ff.isEnabled()) {
+    const next = page.getByTestId('next-day');
+    if (await next.isEnabled()) {
       const dayBefore = await page.getByTestId('hud-day').innerText();
-      await ff.click();
-      // Wait for the fast-forward to take effect: the day moves on or a battle starts.
+      await next.click();
+      // The day moves on by one, or a battle starts.
       await expect
         .poll(async () => (await page.getByTestId('hud-day').innerText()) !== dayBefore || (await done()), { timeout: 10_000 })
         .toBe(true);
     }
   }
-  throw new Error('fast-forward condition never met');
+  throw new Error('next-day condition never met');
 }
 
 test('bulk: plant 3 tiles via select mode (drag), harvest all with preview, result shows amounts', async ({ page }) => {
@@ -220,7 +221,7 @@ test('market search/sort and tech filter/sort; search keeps focus across a tick'
   await expect(page.locator('.good')).toContainText('Turret kit');
   // A re-render (day tick) keeps focus and the typed text.
   const day = Number((await page.getByTestId('hud-day').innerText()).replace(/\D/g, ''));
-  await page.getByTestId('ff').dispatchEvent('click');
+  await page.getByTestId('next-day').dispatchEvent('click');
   await expect.poll(async () => Number((await page.getByTestId('hud-day').innerText()).replace(/\D/g, '')) > day || (await page.getByTestId('battle-bar').isVisible())).toBe(true);
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('turret');
@@ -263,4 +264,42 @@ test('buy a harvested crop: trade-only warning in the confirm dialog, order goes
   await page.getByTestId('confirm-buy').click();
   await expect(page.getByTestId('hud-transit')).toHaveText('📦 1 arriving');
   await expect(page.getByTestId('transit-row')).toContainText(/1 × .*Spudroot · .* · arrives day \d+/);
+});
+
+test('select mode: panel updates after time advances (crops become ready -> Harvest N offered)', async ({ page }) => {
+  await page.goto('/?seed=42');
+  await page.getByTestId('new-run').click();
+  await page.getByTestId('select-toggle').click();
+  for (const x of [6, 7, 8]) await page.locator(`.tile[data-x="${x}"][data-y="6"]`).click();
+  await expect(page.getByTestId('selection-count')).toHaveText('3 tiles selected');
+  await page.getByTestId('bulk-sel-plant').click();
+  await page.getByTestId('bulk-sel-plant-spudroot').click();
+  await page.getByTestId('bulk-confirm').click();
+  await expect(page.locator('.tile.tile-plot')).toHaveCount(3);
+  // Selection persists; nothing to harvest yet.
+  await expect(page.getByTestId('selection-count')).toHaveText('3 tiles selected');
+  await expect(page.getByTestId('bulk-sel-harvest')).toHaveCount(0);
+  await fastForwardUntil(page, () => page.locator('.tile.ready').first().isVisible());
+  await expect(page.getByTestId('selection-count')).toHaveText('3 tiles selected');
+  await expect(page.getByTestId('bulk-sel-harvest')).toHaveText('Harvest 3');
+  await expect(page.getByText('Nothing to do with these tiles right now.')).toHaveCount(0);
+});
+
+test('next day: one press advances exactly one day and the ticker shows it; single-tile panel refreshes', async ({ page }) => {
+  await page.goto('/?seed=42');
+  await page.getByTestId('new-run').click();
+  await expect(page.getByTestId('next-day')).toHaveText('Next day ▶');
+  const t = page.locator('.tile[data-x="6"][data-y="6"]');
+  await t.click();
+  await page.getByTestId('tile-panel').getByRole('button', { name: /^Plant .*Spudroot/ }).click();
+  await t.click();
+  await expect(page.getByTestId('tile-panel')).toContainText('growing');
+  await page.getByTestId('next-day').click();
+  await expect(page.getByTestId('hud-day')).toHaveText('Day 2');
+  await expect(page.locator('.ticker')).toContainText('Day 2.');
+  await page.getByTestId('next-day').click();
+  await expect(page.getByTestId('hud-day')).toHaveText('Day 3');
+
+  await fastForwardUntil(page, () => t.evaluate((e) => e.classList.contains('ready')));
+  await expect(page.getByTestId('tile-panel').getByRole('button', { name: 'Harvest' })).toBeVisible();
 });

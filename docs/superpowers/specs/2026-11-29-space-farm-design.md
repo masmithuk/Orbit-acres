@@ -214,3 +214,5 @@ src/
 - Orders arrive at the start of their arrival day, during the day tick. A `delivery` event fires, and fast-forward stops on it. Goods always land, even if storage is now over capacity because the silo was destroyed; further buys are blocked until there's room again.
 - Selling stays instant to the local depot. Sale shipping is left for the future multi-market economy.
 - Save version 2, with a v1 → v2 migration (`orders: []`), so existing saves keep working.
+
+Time advances one day per press (Next day); multi-day fast-forward removed from the UI at player request.
