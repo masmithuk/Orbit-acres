@@ -99,6 +99,8 @@ export const config = {
   silo: { x: 8, y: 7 },
   /** Silo storage: base capacity and bonus per `biggerSilo` tech (Task 8 routes via techModifiers). */
   siloStorage: { base: 100, biggerSiloBonus: 100 },
+  /** Max days a fast-forward runs before stopping. */
+  ffMaxDays: 30,
   startCash: 500,
   startSeeds: { 'seed:spudroot': 4 } as const,
   clearCost: 20,

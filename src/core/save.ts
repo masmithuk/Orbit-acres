@@ -15,7 +15,19 @@ export function deserialize(raw: string | null): LoadResult {
   }
   if (typeof data !== 'object' || data === null || Array.isArray(data)) return { error: 'corrupt' };
   const d = data as Partial<GameState>;
+  const isObj = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v);
   if (!Array.isArray(d.map?.tiles) || typeof d.day !== 'number') return { error: 'corrupt' };
+  if (
+    typeof d.cash !== 'number' ||
+    !isObj(d.silo) ||
+    !isObj(d.markets) ||
+    !Array.isArray(d.tech) ||
+    !isObj(d.nextWave) ||
+    typeof d.status !== 'string' ||
+    !d.map.tiles.every(isObj)
+  ) {
+    return { error: 'corrupt' };
+  }
   if (d.version !== 1) return { error: 'version' };
   return { state: data as GameState };
 }

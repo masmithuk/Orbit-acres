@@ -59,3 +59,27 @@ describe('miniGameBonus', () => {
     expect(miniGameBonus(7)).toBeCloseTo(0.2);
   });
 });
+
+describe('deserialize hardening', () => {
+  const base = () => JSON.parse(serialize(newGame(3))) as Record<string, unknown>;
+  const corrupt = (mut: (d: Record<string, unknown>) => void) => {
+    const d = base();
+    mut(d);
+    expect(deserialize(JSON.stringify(d))).toEqual({ error: 'corrupt' });
+  };
+  it('rejects bad cash', () => corrupt((d) => (d.cash = 'lots')));
+  it('rejects bad silo', () => { corrupt((d) => delete d.silo); corrupt((d) => (d.silo = null)); });
+  it('rejects bad markets', () => { corrupt((d) => delete d.markets); corrupt((d) => (d.markets = 5)); });
+  it('rejects bad tech', () => corrupt((d) => (d.tech = {})));
+  it('rejects bad nextWave', () => { corrupt((d) => delete d.nextWave); corrupt((d) => (d.nextWave = 'x')); });
+  it('rejects bad status', () => corrupt((d) => (d.status = 3)));
+  it('rejects non-object tiles', () => {
+    corrupt((d) => ((d.map as { tiles: unknown[] }).tiles[3] = null));
+    corrupt((d) => ((d.map as { tiles: unknown[] }).tiles[0] = 7));
+  });
+  it('still reports version before nothing else wrong', () => {
+    const d = base();
+    d.version = 2;
+    expect(deserialize(JSON.stringify(d))).toEqual({ error: 'version' });
+  });
+});
