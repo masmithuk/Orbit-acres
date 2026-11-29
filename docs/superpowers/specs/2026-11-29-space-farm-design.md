@@ -25,6 +25,7 @@ Success: it's fun to play on a phone in short bursts, runs never feel lost to a 
 - Mini-games. Leave a slot for them (see below) but build none.
 - Rich animation, sprites, particles. Simple visuals are fine.
 - Sound, multiplayer, accounts.
+- A player-driven economy. The player's sales don't move prices in the MVP.
 
 ## Anti-goals (a failure even if it works)
 
@@ -186,3 +187,4 @@ src/
 - Mini-games: plough, fertilise, cultivate, relaxing watering.
 - An online leaderboard (needs a small backend).
 - Sound.
+- A distance-based economy. Goods need transporting, so nearby planets and stations react more to the player's output, for example flooding the local station with grain lowers its price. To keep this possible, the market module should key prices by `marketId` (MVP: a single market), so more markets can be added later.
