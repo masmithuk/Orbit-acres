@@ -53,3 +53,19 @@ describe('goodInfo', () => {
     expect(goodInfo(s0, 'repairKit').stats).toBe('Repairs a structure by +25 hp');
   });
 });
+
+import { structureInfo } from '../../src/ui/goodInfo';
+describe('structureInfo (built tiles)', () => {
+  it('turret: name, range, damage, hp x/max', () => {
+    expect(structureInfo(s0, 'turret', 25)).toBe('Turret · range 3 · damage 6 · hp 25/40');
+    expect(structureInfo(withTech('turretMk2'), 'turret', 40)).toBe('Turret · range 3 · damage 9 · hp 40/40');
+  });
+  it('drone pad and fence', () => {
+    expect(structureInfo(s0, 'drone', 20)).toBe('Drone pad · range 4 · damage 4 · hits flyers only · hp 20/20');
+    expect(structureInfo(withTech('reinforcedFence'), 'fence', 30)).toBe('Fence · blocks walkers · hp 30/60');
+  });
+  it('farmhouse and silo have no info line', () => {
+    expect(structureInfo(s0, 'farmhouse', 100)).toBe('');
+    expect(structureInfo(s0, 'silo', 60)).toBe('');
+  });
+});

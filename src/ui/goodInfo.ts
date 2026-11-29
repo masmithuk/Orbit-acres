@@ -1,6 +1,7 @@
 import { config } from '../core/config';
+import { maxHp } from '../core/structures';
 import { TECH_GATED_GOODS, techModifiers } from '../core/tech';
-import type { CropId, GameState, GoodId } from '../core/state';
+import type { CropId, GameState, GoodId, StructureType } from '../core/state';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const isCrop = (g: string): g is CropId => Object.hasOwn(config.crops, g);
@@ -36,4 +37,17 @@ export function goodInfo(state: GameState, good: GoodId): { flavour: string; sta
     stats = `Repairs a structure by +${config.repair.hpPerKit} hp`;
   }
   return { flavour, stats };
+}
+
+/** Stats line for a built structure tile ("Turret · range 3 · damage 6 · hp 25/40"); empty for farmhouse and silo. */
+export function structureInfo(state: GameState, type: StructureType, hp: number): string {
+  const m = techModifiers(state);
+  const { turret, drone } = config.structures;
+  const tail = `hp ${hp}/${maxHp(state, type)}`;
+  switch (type) {
+    case 'fence': return `Fence · blocks walkers · ${tail}`;
+    case 'turret': return `Turret · range ${turret.range} · damage ${turret.dmg! * m.turretDmgMult} · ${tail}`;
+    case 'drone': return `Drone pad · range ${drone.range} · damage ${drone.dmg} · hits flyers only · ${tail}`;
+    default: return '';
+  }
 }

@@ -328,3 +328,26 @@ test('select mode: with no seeds held the panel status changes every day', async
   await expect(status).toContainText('4 ready');
   await expect(page.getByTestId('bulk-sel-harvest')).toHaveText('Harvest 4');
 });
+
+test('storage view: silo tile and HUD label show contents, capacity and Market link', async ({ page }) => {
+  await page.goto('/?seed=42');
+  await page.getByTestId('new-run').click();
+
+  await page.locator('.tile[data-x="8"][data-y="7"]').click();
+  const view = page.getByTestId('tile-panel').getByTestId('storage-view');
+  await expect(view).toContainText('Spudroot seed ×4');
+  await expect(view).toContainText(/Silo 100 \+ House 10 = 110 · used 5 \(held 5 \+ in transit 0\) · free 105/);
+  await page.locator('.tile[data-x="7"][data-y="7"]').click();
+  await expect(page.getByTestId('tile-panel').getByTestId('storage-view')).toContainText('Turret kit ×1');
+
+  await page.getByTestId('storage-market-turretKit').click();
+  await expect(page.getByTestId('market-search')).toHaveValue('Turret kit');
+  await expect(page.getByTestId('buy-turretKit')).toBeVisible();
+
+  await page.getByTestId('hud-storage').click();
+  const dlg = page.getByTestId('storage-dialog');
+  await expect(dlg).toContainText('Spudroot seed ×4');
+  await expect(dlg).toContainText('Silo 100 + House 10 = 110');
+  await page.getByTestId('storage-close').click();
+  await expect(dlg).toBeHidden();
+});

@@ -16,7 +16,7 @@ import { actionsForTile, blockedReason, nextSelection, unusableReasons } from '.
 import { h } from './dom';
 import { describeEvent } from './eventText';
 import { renderHud } from './hud';
-import { goodInfo } from './goodInfo';
+import { goodInfo, structureInfo } from './goodInfo';
 import { actionLabel, describeTile } from './labels';
 import { createMarketPanel } from './marketPanel';
 import { clearGame, loadLeaderboard, readSaveRaw, saveGame, saveLeaderboard } from './persist';
@@ -25,8 +25,9 @@ import { paint, selectAllCleared, toggle, type Selection } from './selection';
 import { AWAY_NOTE, renderEnd, renderResults } from './results';
 import { renderLeaderboardView, renderStartScreen } from './startScreen';
 import { createTechPanel } from './techPanel';
+import { plainName, renderStorageView } from './storageView';
 import { createTicker } from './ticker';
-import type { Action, GameState } from '../core/state';
+import type { Action, GameState, GoodId } from '../core/state';
 
 type Tab = 'market' | 'tech' | 'log';
 
@@ -49,6 +50,8 @@ export function startApp(root: HTMLElement): void {
   let paintMode: 'add' | 'remove' = 'add';
   /** Id of the open bulk sub-menu (e.g. "Plant all ▾"), or null. */
   let openMenu: string | null = null;
+  /** True while the HUD's storage dialog is open (re-drawn on every render so it stays live). */
+  let storageOpen = false;
 
   const hud = h('div', { class: 'hud' });
   const board = h('div', { class: 'board' });
@@ -163,6 +166,7 @@ export function startApp(root: HTMLElement): void {
   }
 
   function showResults(): void {
+    storageOpen = false;
     overlay.className = 'overlay modal-wrap';
     overlay.hidden = false;
     overlay.replaceChildren(renderResults(state, { note: resultsNote ?? undefined, onContinue: continueFromResults }));
@@ -181,12 +185,14 @@ export function startApp(root: HTMLElement): void {
   // ---- overlay / tile panel --------------------------------------------------------------
 
   function closeOverlay(): void {
+    storageOpen = false;
     overlay.hidden = true;
     overlay.replaceChildren();
   }
 
   /** Confirm dialog for purchases: only Confirm runs `onConfirm`. */
   function confirmDialog(message: string, onConfirm: () => void, warnings: string[] = [], info = ''): void {
+    storageOpen = false;
     overlay.className = 'overlay modal-wrap';
     overlay.hidden = false;
     overlay.replaceChildren(
@@ -198,6 +204,33 @@ export function startApp(root: HTMLElement): void {
         h('button', { class: 'sheet-btn secondary', 'data-testid': 'cancel-buy', onClick: closeOverlay }, 'Cancel'),
       ),
     );
+  }
+
+  const storageHandlers = {
+    onSellAll: (good: GoodId, qty: number) => { dispatch({ type: 'sell', good, qty }); },
+    onMarket: (good: GoodId) => {
+      closeOverlay();
+      tab = 'market';
+      openMenu = null;
+      market.setSearch(plainName(good));
+      render();
+      panel.scrollIntoView?.({ block: 'start' });
+    },
+  };
+
+  /** Storage contents as a dialog (HUD tap); redrawn by render() while open, keeping scroll position. */
+  function showStorage(): void {
+    const scroll = overlay.querySelector('.storage-modal')?.scrollTop ?? 0;
+    storageOpen = true;
+    overlay.className = 'overlay modal-wrap';
+    overlay.hidden = false;
+    overlay.replaceChildren(
+      h('div', { class: 'modal storage-modal', role: 'dialog', 'aria-label': 'Storage', 'data-testid': 'storage-dialog' },
+        h('h3', null, 'Storage'),
+        renderStorageView(state, storageHandlers),
+        h('button', { class: 'sheet-btn secondary', 'data-testid': 'storage-close', onClick: closeOverlay }, 'Close')));
+    const modal = overlay.querySelector('.storage-modal');
+    if (modal) modal.scrollTop = scroll;
   }
 
   function selectTile(x: number, y: number): void {
@@ -238,6 +271,7 @@ export function startApp(root: HTMLElement): void {
     openMenu = null;
     const preview = runBatch(state, actions);
     const lines = summarizeBatch(state, preview.state, preview.done, preview.failed).lines;
+    storageOpen = false;
     overlay.className = 'overlay modal-wrap';
     overlay.hidden = false;
     overlay.replaceChildren(renderBulkPreview(opt.title, lines, preview.done.length > 0, () => {
@@ -287,8 +321,15 @@ export function startApp(root: HTMLElement): void {
     const good = t?.crop?.id ?? (t?.structure ? config.structures[t.structure.type].part : undefined);
     if (!good) return [];
     const info = goodInfo(state, good);
+    // Built structures show their own stats (not "Builds a ...", which describes the kit).
+    const stats = t?.structure ? structureInfo(state, t.structure.type, t.structure.hp) : info.stats;
     return [h('p', { class: 'good-info', 'data-testid': 'tile-info' },
-      h('span', { class: 'good-flavour' }, info.flavour), h('span', { class: 'good-stats' }, info.stats))];
+      h('span', { class: 'good-flavour' }, info.flavour), h('span', { class: 'good-stats' }, stats))];
+  }
+
+  function isStorageTile(x: number, y: number): boolean {
+    const type = state.map.tiles[y * state.map.w + x]?.structure?.type;
+    return type === 'silo' || type === 'farmhouse';
   }
 
   function renderTilePanel(): void {
@@ -309,6 +350,7 @@ export function startApp(root: HTMLElement): void {
       h('h3', null, `(${x}, ${y}) ${describeTile(state, x, y)}`),
       h('p', { class: 'selection-status', 'data-testid': 'tile-status' }, selectionStatus(state, [{ x, y }]).join(' · ')),
       ...tileInfo(x, y),
+      ...(isStorageTile(x, y) ? [renderStorageView(state, storageHandlers)] : []),
       ...(reason ? [h('p', { class: 'blocked' }, reason)] : []),
       ...(actions.length
         ? actions.map((a) =>
@@ -334,12 +376,14 @@ export function startApp(root: HTMLElement): void {
 
   function renderEndModal(): void {
     recordEnd();
+    storageOpen = false;
     overlay.className = 'overlay modal-wrap';
     overlay.hidden = false;
     overlay.replaceChildren(renderEnd(state, { onNew: () => enter(newGame(pickSeed(seedParam))), onLeaderboard: showLeaderboard }));
   }
 
   function showLeaderboard(): void {
+    storageOpen = false;
     overlay.className = 'overlay modal-wrap';
     overlay.hidden = false;
     overlay.replaceChildren(renderLeaderboardView(loadLeaderboard(), () => (state.status === 'playing' ? showStart() : renderEndModal())));
@@ -349,6 +393,7 @@ export function startApp(root: HTMLElement): void {
     const raw = readSaveRaw();
     const valid = raw !== null && 'state' in deserialize(raw);
     const staleNotice = notice ?? (raw !== null && !valid ? CORRUPT_NOTICE : undefined);
+    storageOpen = false;
     overlay.className = 'overlay modal-wrap';
     overlay.hidden = false;
     overlay.replaceChildren(renderStartScreen({
@@ -392,7 +437,7 @@ export function startApp(root: HTMLElement): void {
 
   function render(): void {
     prices.observe(state);
-    renderHud(hud, state);
+    renderHud(hud, state, showStorage);
     renderBulk();
     renderTilePanel();
     view.setSelected(selected);
@@ -412,6 +457,10 @@ export function startApp(root: HTMLElement): void {
     } else {
       ticker.render(state);
       panel.replaceChildren(ticker.panel);
+    }
+    if (storageOpen) {
+      if (state.battle || state.status !== 'playing') closeOverlay();
+      else showStorage();
     }
     if (state.battle?.done) {
       if (!resultsOpen) {

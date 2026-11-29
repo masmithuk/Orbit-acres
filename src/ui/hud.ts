@@ -5,14 +5,14 @@ import { h } from './dom';
 import { describeWave } from './labels';
 import type { GameState } from '../core/state';
 
-export function renderHud(el: HTMLElement, s: GameState): void {
+export function renderHud(el: HTMLElement, s: GameState, onStorage?: () => void): void {
   const daysLeft = s.nextWave.day - s.day;
   const warned = daysLeft <= config.waves.warnDays;
   el.replaceChildren(
     h('div', { class: 'hud-row' },
       h('span', { 'data-testid': 'hud-day' }, `Day ${s.day}`),
       h('span', { class: 'cash', 'data-testid': 'hud-cash' }, `💰 ${s.cash.toFixed(0)}`),
-      h('span', null, `🏠🛢️ ${siloUsed(s)}/${siloCapacity(s)}`),
+      h('button', { class: 'hud-storage', 'data-testid': 'hud-storage', 'aria-label': 'Show storage contents', onClick: onStorage }, `🏠🛢️ ${siloUsed(s)}/${siloCapacity(s)}`),
       ...(s.orders.length ? [h('span', { 'data-testid': 'hud-transit' }, `📦 ${s.orders.length} arriving`)] : []),
     ),
     h('div', { class: `hud-row wave${warned ? ' warn' : ''}` },

@@ -33,6 +33,8 @@ const TREND = { up: '▲', down: '▼', flat: '▬' } as const;
 
 export interface MarketPanel {
   el: HTMLElement;
+  /** Reset filters and pre-fill the search box (used by the storage view's "Market" link). */
+  setSearch(text: string): void;
   render(
     state: GameState,
     dispatch: (a: Action) => boolean,
@@ -262,6 +264,10 @@ export function createMarketPanel(): MarketPanel {
 
   return {
     el,
+    setSearch(text) {
+      search.value = text;
+      setQuery({ ...DEFAULT_MARKET_QUERY, search: text });
+    },
     render(state, dispatch, prev, confirm) {
       cur = { state, dispatch, prev, confirm };
       const active = document.activeElement;
