@@ -1,6 +1,7 @@
 import { clearTile, harvest, plant } from './farm';
 import { build, demolish } from './structures';
 import { buy, sell } from './market';
+import { panic } from './battle';
 import type { Action, GameState, Result } from './state';
 
 /** Dispatches a player action. Never mutates `state`; failures return `{ ok:false }`. */
@@ -20,6 +21,8 @@ export function apply(state: GameState, action: Action): Result {
       return buy(state, action);
     case 'sell':
       return sell(state, action);
+    case 'panic':
+      return panic(state, action);
     default:
       return { ok: false, error: `Unsupported action: ${action.type}` };
   }

@@ -37,9 +37,32 @@ export interface WaveSpec {
   aliens: { type: AlienType; count: number }[];
 }
 
-// Placeholder; filled in by Task 7.
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface BattleState {}
+export interface Alien {
+  id: number;
+  type: AlienType;
+  x: number;
+  y: number;
+  hp: number;
+  /** Tiles still to walk, ending at the target. Empty when standing on the target (or idle). */
+  path: [number, number][];
+}
+/** One battle loss, with the alien type that caused it; used to build `losses.cause`. */
+export interface BattleLossEvent {
+  kind: 'crop' | StructureType;
+  by: AlienType;
+  goodsLost?: number;
+}
+export interface BattleState {
+  step: number;
+  aliens: Alien[];
+  used: { flare: boolean; neighbour: boolean };
+  losses: { cropsEaten: number; structuresLost: StructureType[]; goodsLost: number; cause: string[] };
+  done: boolean;
+  farmer: { x: number; y: number };
+  neighbourStepsLeft: number;
+  /** Bookkeeping for `losses.cause`: aliens spawned per type and each loss with its culprit. */
+  tally: { spawned: Partial<Record<AlienType, number>>; events: BattleLossEvent[] };
+}
 
 export interface GameState {
   version: 1;

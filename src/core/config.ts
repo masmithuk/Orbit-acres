@@ -1,4 +1,4 @@
-import type { CropId, GoodId, StructureType } from './state';
+import type { AlienType, CropId, GoodId, StructureType } from './state';
 
 export interface CropConfig {
   seedCost: number;
@@ -37,6 +37,15 @@ export interface StructureConfig {
   antiAir?: boolean;
 }
 
+export interface AlienConfig {
+  hp: number;
+  /** Tiles moved per battle step. */
+  speed: number;
+  dmg: number;
+  /** Flyers ignore fences and terrain, and only drones (and the farmer) can hit them. */
+  flies: boolean;
+}
+
 export const config = {
   map: { w: 16, h: 16 },
   /** Cleared start area, inclusive bounds. */
@@ -72,6 +81,20 @@ export const config = {
     turret: { hp: 40, part: 'turretKit', range: 3, dmg: 6 },
     drone: { hp: 20, part: 'droneKit', range: 4, dmg: 4, antiAir: true },
   } satisfies Record<StructureType, StructureConfig> as Record<StructureType, StructureConfig>,
+  aliens: {
+    grunt: { hp: 12, speed: 1, dmg: 4, flies: false },
+    flyer: { hp: 8, speed: 1, dmg: 3, flies: true },
+    raider: { hp: 15, speed: 1, dmg: 6, flies: false },
+  } satisfies Record<AlienType, AlienConfig> as Record<AlienType, AlienConfig>,
+  battle: {
+    maxSteps: 120,
+    /** Farmer melee: dmg per step to one alien within `reach` (Manhattan). */
+    farmer: { dmg: 2, reach: 1 },
+    /** The `count` aliens nearest the farmhouse retreat. */
+    flare: { cost: 30, count: 3 },
+    /** Temporary turret (config.structures.turret stats) at the farmhouse for `steps` steps. */
+    neighbour: { cost: 60, steps: 20 },
+  },
   /** Fraction of the part's base price refunded in cash on demolish. */
   demolishRefund: 0.5,
   market: {
