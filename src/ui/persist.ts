@@ -1,4 +1,4 @@
-import { deserialize, serialize, type Leaderboard } from '../core/save';
+import { deserialize, deserializeLeaderboard, serialize, serializeLeaderboard, type Leaderboard } from '../core/save';
 import type { GameState } from '../core/state';
 
 export const SAVE_KEY = 'orbit-acres:save';
@@ -37,20 +37,15 @@ export function clearGame(): void {
 
 export function loadLeaderboard(): Leaderboard {
   try {
-    const data: unknown = JSON.parse(localStorage.getItem(LEADERBOARD_KEY) ?? 'null');
-    const entries = (data as Leaderboard | null)?.entries;
-    if (Array.isArray(entries)) {
-      return { entries: entries.filter((e) => typeof e?.score === 'number' && typeof e?.day === 'number') };
-    }
+    return deserializeLeaderboard(localStorage.getItem(LEADERBOARD_KEY));
   } catch {
-    /* fall through */
+    return { entries: [] };
   }
-  return { entries: [] };
 }
 
 export function saveLeaderboard(lb: Leaderboard): void {
   try {
-    localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(lb));
+    localStorage.setItem(LEADERBOARD_KEY, serializeLeaderboard(lb));
   } catch {
     /* ignore */
   }

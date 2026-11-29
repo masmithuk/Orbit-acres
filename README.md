@@ -19,4 +19,4 @@ e2e uses `/usr/bin/google-chrome` if present, otherwise Playwright's chromium (`
 - Next day ▶ advances time by exactly one day (disabled during a wave). Watch the HUD for the next wave and its preview.
 - During a wave, use the battle bar to call a flare or a neighbour, or toggle x1/x2 speed. Check the results, then continue.
 - Damaged structures need repair kits (Market tab, then tap the structure) during the Plan phase.
-- Lose if you go bankrupt (cash below a seed with nothing planted at day end) or the farmhouse falls; win by buying the ticket home. Your progress autosaves; use Continue on the start screen.
+- Lose if you go bankrupt (cash below a seed with nothing planted at day end) or the farmhouse falls; win by buying the ticket home. Your progress autosaves; use Continue on the start screen. Saves are checksummed to discourage editing; this is a deterrent, not security.

@@ -5,7 +5,7 @@ import { config } from '../../src/core/config';
 import { tileAt, withTile } from '../../src/core/farm';
 import { battleStep, startBattle } from '../../src/core/battle';
 import { retarget } from '../../src/core/battle/targeting';
-import { deserialize, serialize } from '../../src/core/save';
+import { deserialize } from '../../src/core/save';
 import { siloCapacity } from '../../src/core/storage';
 import { tick } from '../../src/core/tick';
 import type { GameState, StructureType } from '../../src/core/state';
@@ -103,7 +103,7 @@ describe('raiders and silo loss', () => {
 
 describe('save normalisation', () => {
   it('a v2 save lacking siloKit gains it at its base price', () => {
-    const d = JSON.parse(serialize(newGame(1)));
+    const d = JSON.parse(JSON.stringify(newGame(1)));
     delete d.markets.local.prices.siloKit;
     const r = deserialize(JSON.stringify(d));
     if (!('state' in r)) throw new Error(r.error);
@@ -154,7 +154,7 @@ describe('review round 1: demolish guard and price normalisation', () => {
     expect(apply(s, { type: 'demolish', x: 6, y: 6 }).ok).toBe(true);
   });
   it('deserialize replaces non-finite or non-number saved prices with base prices', () => {
-    const d = JSON.parse(serialize(newGame(1)));
+    const d = JSON.parse(JSON.stringify(newGame(1)));
     d.markets.local.prices.spudroot = null;
     d.markets.local.prices.turretKit = 'cheap';
     d.markets.local.prices.fencePart = 12.5;

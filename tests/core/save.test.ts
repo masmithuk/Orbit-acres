@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { newGame } from '../../src/core/newGame';
 import { deserialize, serialize } from '../../src/core/save';
-import { addEntry, type Leaderboard } from '../../src/core/save';
+import { addEntry, deserializeLeaderboard, serializeLeaderboard, type Leaderboard } from '../../src/core/save';
+import { sealEnvelope } from '../../src/core/envelope';
 import { miniGameBonus } from '../../src/core/minigame';
 
 describe('save', () => {
@@ -11,7 +12,7 @@ describe('save', () => {
   });
   it('null is missing', () => expect(deserialize(null)).toEqual({ error: 'missing' }));
   it('garbage is corrupt', () => {
-    for (const raw of ['not json', '{', 'null', '42', '"x"', '[]', JSON.stringify({ version: 1, day: 1 }),
+    for (const raw of ['{', JSON.stringify({ version: 1, day: 1 }),
       JSON.stringify({ version: 1, map: { tiles: [] } }), JSON.stringify({ version: 1, day: 1, map: {} })]) {
       expect(deserialize(raw)).toEqual({ error: 'corrupt' });
     }
@@ -20,7 +21,7 @@ describe('save', () => {
   it('wrong version is version', () => {
     const s = { ...newGame(1), version: 3 };
     expect(deserialize(JSON.stringify(s))).toEqual({ error: 'version' });
-    const noVer = JSON.parse(serialize(newGame(1)));
+    const noVer = JSON.parse(JSON.stringify(newGame(1)));
     delete noVer.version;
     expect(deserialize(JSON.stringify(noVer))).toEqual({ error: 'version' });
   });
@@ -62,7 +63,7 @@ describe('miniGameBonus', () => {
 });
 
 describe('deserialize hardening', () => {
-  const base = () => JSON.parse(serialize(newGame(3))) as Record<string, unknown>;
+  const base = () => JSON.parse(JSON.stringify(newGame(3))) as Record<string, unknown>;
   const corrupt = (mut: (d: Record<string, unknown>) => void) => {
     const d = base();
     mut(d);
@@ -114,5 +115,56 @@ describe('deserialize hardening', () => {
     const d = base();
     d.orders = [order];
     expect('state' in deserialize(JSON.stringify(d))).toBe(true);
+  });
+});
+
+describe('tamper-resistant saves', () => {
+  const parts = () => serialize(newGame(5)).split('.') as [string, string, string];
+
+  it('writes OA1.<payload>.<checksum> and round-trips', () => {
+    const s = newGame(5);
+    const raw = serialize(s);
+    expect(raw).toMatch(/^OA1\.[A-Za-z0-9_-]+\.[0-9a-z]+$/);
+    expect(deserialize(raw)).toEqual({ state: s });
+  });
+  it('one-char edit in the payload is tampered', () => {
+    const [p, pl, ck] = parts();
+    const i = Math.floor(pl.length / 2);
+    const edited = pl.slice(0, i) + (pl[i] === 'A' ? 'B' : 'A') + pl.slice(i + 1);
+    expect(deserialize(`${p}.${edited}.${ck}`)).toEqual({ error: 'tampered' });
+  });
+  it('edited checksum is tampered', () => {
+    const [p, pl, ck] = parts();
+    expect(deserialize(`${p}.${pl}.${ck.slice(0, -1)}${ck.endsWith('0') ? '1' : '0'}`)).toEqual({ error: 'tampered' });
+  });
+  it('base64 garbage and malformed envelopes are tampered', () => {
+    for (const raw of ['not json', 'null', '42', '[]', 'OA1.%%%.0', 'OA1.e30', 'OA1.e30.zz.zz', 'e30=', 'QUJD']) {
+      expect(deserialize(raw)).toEqual({ error: 'tampered' });
+    }
+  });
+  it('a correctly sealed but non-JSON payload is corrupt', () => {
+    expect(deserialize(sealEnvelope('not json'))).toEqual({ error: 'corrupt' });
+  });
+  it('legacy plain-JSON saves still load', () => {
+    const s = newGame(5);
+    expect(deserialize(JSON.stringify(s))).toEqual({ state: s });
+  });
+});
+
+describe('leaderboard envelope', () => {
+  const lb: Leaderboard = { entries: [{ score: 10, day: 3, won: true, at: 'a🥔' }] };
+  it('round-trips', () => {
+    const raw = serializeLeaderboard(lb);
+    expect(raw.startsWith('OA1.')).toBe(true);
+    expect(deserializeLeaderboard(raw)).toEqual(lb);
+  });
+  it('tampered, malformed, missing or garbage resets to empty without throwing', () => {
+    const [p, pl, ck] = serializeLeaderboard(lb).split('.') as [string, string, string];
+    for (const raw of [`${p}.${pl}.${ck.slice(0, -1)}${ck.endsWith('0') ? '1' : '0'}`, 'OA1.zzz.1', 'junk', '', null, sealEnvelope('{"entries":5}')]) {
+      expect(deserializeLeaderboard(raw)).toEqual({ entries: [] });
+    }
+  });
+  it('legacy plain JSON leaderboard loads, dropping bad entries', () => {
+    expect(deserializeLeaderboard(JSON.stringify({ entries: [lb.entries[0], { score: 'x' }] }))).toEqual(lb);
   });
 });

@@ -114,6 +114,8 @@ export const config = {
   ticketPrice: 5000,
   score: { base: 10000, perDay: 50 },
   leaderboardSize: 10,
+  /** Save-envelope settings: tamper deterrent only (client-side, so never real security). */
+  envelope: { tag: 'OA1', salt: 'q7Zr~oa!4f1c9e-vw2' },
   /** Mini-game quality anchors: quality 0 -> `min`, `mid` -> 0, 1 -> `max` (linear each side). */
   miniGame: { mid: 0.5, min: -0.1, max: 0.2 },
   map: { w: 16, h: 16 },

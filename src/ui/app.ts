@@ -9,7 +9,7 @@ import { tick } from '../core/tick';
 import { GridFarmView } from '../view/GridFarmView';
 import type { FarmView } from '../view/FarmView';
 import { renderBulkBar, renderBulkPreview, renderSelectionPanel, selectionStatus, type BulkOption } from './bulkBar';
-import { bootState, CORRUPT_NOTICE, pickSeed } from './boot';
+import { bootState, CORRUPT_NOTICE, noticeFor, pickSeed } from './boot';
 import { stepBattleFlow } from './battleFlow';
 import { createBattleBar } from './battleScreen';
 import { actionsForTile, blockedReason, demolishBlockedReason, nextSelection, unusableReasons } from './contextActions';
@@ -397,8 +397,10 @@ export function startApp(root: HTMLElement): void {
 
   function showStart(notice?: string): void {
     const raw = readSaveRaw();
-    const valid = raw !== null && 'state' in deserialize(raw);
-    const staleNotice = notice ?? (raw !== null && !valid ? CORRUPT_NOTICE : undefined);
+    const loaded = raw === null ? null : deserialize(raw);
+    const valid = loaded !== null && 'state' in loaded;
+    const staleNotice = notice ?? (loaded !== null && 'error' in loaded ? noticeFor(loaded.error) : undefined);
+    if (loaded !== null && 'error' in loaded && loaded.error === 'tampered') clearGame();
     storageOpen = false;
     overlay.className = 'overlay modal-wrap';
     overlay.hidden = false;

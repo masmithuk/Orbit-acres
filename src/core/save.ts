@@ -1,8 +1,14 @@
 import { config } from './config';
+import { openEnvelope, sealEnvelope } from './envelope';
 import { findSupplier } from './market';
 import type { GameState, GoodId, SupplierId } from './state';
 
-export const serialize = (state: GameState): string => JSON.stringify(state);
+export const serialize = (state: GameState): string => sealEnvelope(JSON.stringify(state));
+
+/** Legacy plain-JSON saves start with '{'; everything else must be a valid envelope. */
+function unwrap(raw: string): string | null {
+  return raw.startsWith('{') ? raw : openEnvelope(raw);
+}
 
 function validOrder(o: unknown): boolean {
   if (typeof o !== 'object' || o === null) return false;
@@ -14,13 +20,15 @@ function validOrder(o: unknown): boolean {
   );
 }
 
-export type LoadResult = { state: GameState } | { error: 'missing' | 'corrupt' | 'version' };
+export type LoadResult = { state: GameState } | { error: 'missing' | 'corrupt' | 'version' | 'tampered' };
 
 export function deserialize(raw: string | null): LoadResult {
   if (raw === null) return { error: 'missing' };
+  const text = unwrap(raw);
+  if (text === null) return { error: 'tampered' };
   let data: unknown;
   try {
-    data = JSON.parse(raw);
+    data = JSON.parse(text);
   } catch {
     return { error: 'corrupt' };
   }
@@ -78,4 +86,22 @@ export function addEntry(lb: Leaderboard, entry: LeaderboardEntry): Leaderboard 
     .slice(0, config.leaderboardSize)
     .map((x) => x.e);
   return { entries };
+}
+
+export const serializeLeaderboard = (lb: Leaderboard): string => sealEnvelope(JSON.stringify(lb));
+
+/** Empty on missing, tampered or malformed data (legacy plain-JSON boards still load once). */
+export function deserializeLeaderboard(raw: string | null): Leaderboard {
+  const text = raw === null ? null : unwrap(raw);
+  if (text !== null) {
+    try {
+      const entries = (JSON.parse(text) as Leaderboard | null)?.entries;
+      if (Array.isArray(entries)) {
+        return { entries: entries.filter((e) => typeof e?.score === 'number' && typeof e?.day === 'number') };
+      }
+    } catch {
+      /* fall through */
+    }
+  }
+  return { entries: [] };
 }

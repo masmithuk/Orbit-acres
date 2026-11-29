@@ -377,3 +377,24 @@ test('silo kit: buy from Kepler, delivered next day, build a second silo, HUD ca
   await tile.click();
   await expect(page.getByTestId('tile-panel').getByTestId('storage-cap')).toContainText(/^Silos 2 × 100 \+ House 10 = 210/);
 });
+
+test('tampered save: notice shown, save cleared, new game starts', async ({ page }) => {
+  await page.goto('/?seed=42');
+  await page.getByTestId('new-run').click();
+  await expect(page.getByTestId('hud-day')).toHaveText('Day 1');
+  const stored = await page.evaluate(() => localStorage.getItem('orbit-acres:save'));
+  expect(stored).toMatch(/^OA1\./);
+
+  await page.evaluate(() => {
+    const raw = localStorage.getItem('orbit-acres:save')!;
+    const [tag, payload, sum] = raw.split('.');
+    const i = Math.floor(payload!.length / 2);
+    localStorage.setItem('orbit-acres:save', `${tag}.${payload!.slice(0, i)}${payload![i] === 'A' ? 'B' : 'A'}${payload!.slice(i + 1)}.${sum}`);
+  });
+  await page.reload();
+  await expect(page.getByTestId('continue')).toHaveCount(0);
+  await expect(page.getByText('Save data was modified or damaged — starting fresh')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('orbit-acres:save'))).toBeNull();
+  await page.getByTestId('new-run').click();
+  await expect(page.getByTestId('hud-day')).toHaveText('Day 1');
+});

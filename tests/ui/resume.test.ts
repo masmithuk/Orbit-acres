@@ -43,8 +43,14 @@ describe('bootState', () => {
     expect(r.resumedBattle).toBe(true);
     expect(r.state).toEqual(done);
   });
+  it('tampered save: new game with the tampered notice', () => {
+    const raw = serialize(newGame(1));
+    const r = bootState(raw.slice(0, -1) + (raw.endsWith('0') ? '1' : '0'), 11);
+    expect(r.notice).toBe('Save data was modified or damaged — starting fresh');
+    expect(r.state).toEqual(newGame(11));
+  });
   it('corrupt or wrong version: new game with notice', () => {
-    for (const raw of ['not json', '{}', JSON.stringify({ ...newGame(1), version: 3 })]) {
+    for (const raw of ['{', '{}', JSON.stringify({ ...newGame(1), version: 3 })]) {
       const r = bootState(raw, 11);
       expect(r.notice).toBe("Save couldn't be loaded, starting fresh");
       expect(r.state).toEqual(newGame(11));
