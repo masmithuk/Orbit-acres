@@ -38,6 +38,14 @@ describe('tick', () => {
     expect(kinds(r.events)).toEqual(['harvestReady', 'waveArrived']);
     expect(r.state.battle).not.toBeNull();
   });
+  it('order: spoil runs before deliveries, so a lot landing today is not spoiled today', () => {
+    config.market.shockChancePerDay = 0;
+    let s = noWaves({ ...newGame(1), silo: { starberry: 100 } });
+    s = { ...s, orders: [{ id: 1, good: 'starberry', qty: 100, supplier: 'orbital', arrivesDay: s.day + 1, paid: 1 }], nextOrderId: 2 };
+    const r = tick(s);
+    expect(r.state.orders).toEqual([]);
+    expect(r.state.silo.starberry).toBe(95 + 100); // only the stock already held spoiled
+  });
   it('is a no-op during a battle or when not playing', () => {
     const s = newGame(1);
     const b = tick({ ...s, day: s.nextWave.day - 1 }).state;

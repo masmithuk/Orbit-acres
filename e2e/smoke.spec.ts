@@ -257,7 +257,9 @@ test('buy a harvested crop: trade-only warning in the confirm dialog, order goes
   await expect(page.getByTestId('warn-spudroot')).toContainText('Trade only');
   await page.getByTestId('buy-spudroot').click();
   await expect(page.getByTestId('confirm-dialog')).toContainText(/^Buy 1 × .*Spudroot from /);
-  await expect(page.getByTestId('confirm-warning')).toContainText("Harvested crop: can't be planted. Buy 🌱 Spudroot seed to plant — this is for trading.");
+  await expect(page.getByTestId('confirm-warning')).toHaveCount(2);
+  await expect(page.getByTestId('confirm-warning').first()).toContainText("Harvested crop: can't be planted. Buy 🌱 Spudroot seed to plant — this is for trading.");
+  await expect(page.getByTestId('confirm-warning').nth(1)).toContainText(/Spoils about \d+%\/day in storage\./);
   await page.getByTestId('confirm-buy').click();
   await expect(page.getByTestId('hud-transit')).toHaveText('📦 1 arriving');
   await expect(page.getByTestId('transit-row')).toContainText(/1 × .*Spudroot · .* · arrives day \d+/);

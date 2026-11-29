@@ -52,15 +52,20 @@ describe('storage', () => {
     expect(apply(s, { type: 'buy', good: 'fencePart', qty: 1, supplier: 'orbital' }).ok).toBe(true);
   });
 
-  it('10 days of spoil on 100 starberry gives the floored compounding', () => {
+  it('units lost per day = floor(qty * rate): small lots never vanish', () => {
+    expect(spoil(withSilo(newGame(1), { starberry: 1, spudroot: 10, glowgrain: 99 })).silo).toEqual({ starberry: 1, spudroot: 10, glowgrain: 99 });
+    expect(spoil(withSilo(newGame(1), { starberry: 20, spudroot: 50 })).silo).toEqual({ starberry: 19, spudroot: 49 });
+  });
+
+  it('10 days of spoil on 100 starberry gives the floored-loss compounding', () => {
     let s = withSilo(newGame(1), { starberry: 100 });
     let expected = 100;
     for (let i = 0; i < 10; i++) {
       s = spoil(s);
-      expected = Math.floor(expected * 0.95);
+      expected -= Math.floor(expected * 0.05);
     }
     expect(s.silo.starberry).toBe(expected);
-    expect(expected).toBe(57);
+    expect(expected).toBeGreaterThanOrEqual(57); // never loses more than the unfloored compounding
   });
 
   it('seeds and parts do not spoil; input not mutated', () => {

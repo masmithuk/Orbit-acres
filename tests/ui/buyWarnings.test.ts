@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { newGame } from '../../src/core/newGame';
 import { config } from '../../src/core/config';
+import { TECH_GATED_GOODS } from '../../src/core/tech';
 import { buyWarnings, tradeOnly, needsResearch } from '../../src/ui/buyWarnings';
 import type { CropId, GoodId } from '../../src/core/state';
 
@@ -10,7 +11,8 @@ describe('buyWarnings', () => {
   const s = newGame(1);
   it.each(crops)('crop %s: harvested-crop warning naming its seed', (c) => {
     const w = buyWarnings(s, c);
-    expect(w).toHaveLength(1);
+    expect(w).toHaveLength(2);
+    expect(w[1]).toBe(`Spoils about ${Math.round(config.crops[c].spoilPerDay * 100)}%/day in storage.`);
     expect(w[0]).toMatch(/^Harvested crop: can't be planted\. Buy 🌱 \w+ seed to plant — this is for trading\.$/);
     expect(w[0]).toContain(`${c.charAt(0).toUpperCase()}${c.slice(1)} seed`);
     expect(tradeOnly(c)).toBe(true);
@@ -31,6 +33,13 @@ describe('buyWarnings', () => {
       expect(buyWarnings(s, g)).toEqual([]);
       expect(needsResearch(s, g)).toBe(false);
       expect(tradeOnly(g)).toBe(false);
+    }
+  });
+  it('the gating table covers the known tech-gated uses and warns for every entry when tech is missing', () => {
+    expect(Object.keys(TECH_GATED_GOODS).sort()).toEqual(['droneKit', 'seed:voidmelon']);
+    for (const good of Object.keys(TECH_GATED_GOODS) as GoodId[]) {
+      expect(buyWarnings(s, good).length).toBeGreaterThan(0);
+      expect(needsResearch(s, good)).toBe(true);
     }
   });
 });

@@ -11,18 +11,19 @@ import type { GameEvent, GameState } from './state';
 export const shouldStop = (events: GameEvent[]): boolean => events.some((e) => e.kind !== 'cropRotted');
 
 /**
- * One day: day+1 -> deliver orders -> grow -> spoil -> market -> wave check (arrival starts the battle)
+ * One day: day+1 -> spoil -> deliver orders (so today's deliveries don't spoil today) -> grow -> market -> wave check (arrival starts the battle)
  * -> bankrupt check (skipped when a battle just started). No-op during a battle or after game over.
  */
 export function tick(state: GameState): { state: GameState; events: GameEvent[] } {
   if (state.battle !== null || state.status !== 'playing') return { state, events: [] };
   const events: GameEvent[] = [];
   let s: GameState = { ...state, day: state.day + 1 };
+  s = spoil(s);
   const delivered = deliverOrders(s);
   s = delivered.state;
   events.push(...delivered.events);
   const grown = growCrops(s);
-  s = spoil(grown.state);
+  s = grown.state;
   events.push(...grown.events);
   const market = stepMarket(s);
   s = market.state;

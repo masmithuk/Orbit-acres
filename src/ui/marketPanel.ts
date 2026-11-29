@@ -274,8 +274,6 @@ export function createMarketPanel(): MarketPanel {
           input.focus();
           try { if (sel[0] !== null && sel[1] !== null) input.setSelectionRange(sel[0], sel[1]); } catch { /* number inputs may refuse */ }
           syncs.get(good)?.();
-        } else {
-          search.focus(); // a filter hid the focused row: keep focus in the list rather than dropping it silently
         }
       }
     },

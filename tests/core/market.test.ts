@@ -195,6 +195,6 @@ describe('market', () => {
     expect(r.state.cash).toBeLessThan(s.cash);
     const landed = tick(tick(tick(r.state).state).state).state;
     expect(landed.orders).toEqual([]);
-    expect(landed.silo[crop as GoodId]).toBeGreaterThan(0); // delivered (crops may spoil a little on landing)
+    expect(landed.silo[crop as GoodId]).toBe(2); // delivered goods do not spoil on the day they land
   });
 });

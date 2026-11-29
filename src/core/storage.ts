@@ -46,15 +46,15 @@ export function trimSilo(silo: GameState['silo'], keep: number): { silo: GameSta
 
 /**
  * One day of spoilage. Crop units only (seeds and parts never spoil):
- * each crop's qty becomes floor(qty * (1 - spoilPerDay)). The epsilon guards
- * against float error such as 60 * 0.95 = 56.999999...
+ * each crop loses floor(qty * spoilPerDay) units, so small lots never vanish
+ * (1 unit cannot spoil in a day). The epsilon guards against float error.
  */
 export function spoil(state: GameState): GameState {
   const silo = { ...state.silo };
   for (const id of Object.keys(config.crops) as CropId[]) {
     const qty = silo[id];
     if (!qty) continue;
-    silo[id] = Math.floor(qty * (1 - config.crops[id].spoilPerDay) + 1e-9);
+    silo[id] = qty - Math.floor(qty * config.crops[id].spoilPerDay + 1e-9);
   }
   return { ...state, silo };
 }
