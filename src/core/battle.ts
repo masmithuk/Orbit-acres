@@ -26,7 +26,15 @@ function farmhouseAt(map: GameMap): XY | null {
   return i < 0 ? null : [i % map.w, Math.floor(i / map.w)];
 }
 
-/** Spawns `state.nextWave` on distinct random non-structure edge tiles and sets `battle`. */
+/** Structures an alien can spawn on when every edge tile is built over ("breach" spawn). */
+const BREACHABLE: StructureType[] = ['fence', 'turret', 'drone'];
+
+/**
+ * Spawns `state.nextWave` on distinct random non-structure edge tiles and sets `battle`.
+ * With no free edge tile, aliens spawn on edge fences/turrets/drones (breach spawn) and
+ * ground aliens attack that structure first. With neither, nothing spawns and the first
+ * step ends the battle as repelled.
+ */
 export function startBattle(state: GameState): GameState {
   const { w, h, tiles } = state.map;
   const edge = (i: number) => {
@@ -34,12 +42,19 @@ export function startBattle(state: GameState): GameState {
     const y = Math.floor(i / w);
     return x === 0 || y === 0 || x === w - 1 || y === h - 1;
   };
-  const allEdges = tiles.map((_, i) => i).filter((i) => edge(i) && tiles[i]?.kind !== 'structure');
+  const edges = tiles.map((_, i) => i).filter(edge);
+  const free = edges.filter((i) => tiles[i]?.kind !== 'structure');
+  const breach = edges.filter((i) => {
+    const s = tiles[i]?.structure;
+    return s !== undefined && BREACHABLE.includes(s.type);
+  });
+  const allEdges = free.length > 0 ? free : breach;
   let pool = allEdges.slice();
   let rng = state.rng;
   const aliens: Alien[] = [];
   const spawned: Partial<Record<AlienType, number>> = {};
   for (const { type, count } of state.nextWave.aliens) {
+    if (allEdges.length === 0) break;
     spawned[type] = (spawned[type] ?? 0) + count;
     for (let n = 0; n < count; n++) {
       if (pool.length === 0) pool = allEdges.slice(); // more aliens than edge tiles: allow sharing
@@ -147,8 +162,15 @@ function fire(sim: Sim) {
 
 /** One tile of movement (or one fence bite) for alien `a`. */
 function advance(sim: Sim, a: Alien) {
-  if (!hasValidTarget(sim.map, a)) a.path = retarget(sim.map, a);
   const cfg = config.aliens[a.type];
+  const here = tileAt(sim.map, a.x, a.y)?.structure;
+  if (!cfg.flies && here && BREACHABLE.includes(here.type)) {
+    // Breach spawn: a ground alien standing on a defence attacks it until it falls.
+    a.path = [];
+    damageStructure(sim, a.x, a.y, cfg.dmg, a.type);
+    return;
+  }
+  if (!hasValidTarget(sim.map, a)) a.path = retarget(sim.map, a);
   for (let attempt = 0; attempt < 2; attempt++) {
     const next = a.path[0];
     if (!next) return;

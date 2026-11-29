@@ -324,3 +324,90 @@ describe('panic', () => {
     expect(battle(twice).aliens[0]?.hp).toBe(8 - 6);
   });
 });
+
+describe('UAT10 bug: every map-edge tile walled', () => {
+  const walledEdge = (s: GameState, type: StructureType = 'fence'): GameState => {
+    const { w, h } = s.map;
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) if (x === 0 || y === 0 || x === w - 1 || y === h - 1) s = struct(s, x, y, type);
+    return s;
+  };
+  const onMap = (s: GameState, a: Alien) =>
+    Number.isInteger(a.x) && Number.isInteger(a.y) && a.x >= 0 && a.y >= 0 && a.x < s.map.w && a.y < s.map.h;
+
+  it('startBattle spawns every alien on a real edge tile (breach spawn) and resolveBattle does not throw', () => {
+    const s = startBattle(wave(walledEdge(farmWithCrops()), [
+      { type: 'grunt', count: 3 },
+      { type: 'flyer', count: 1 },
+      { type: 'raider', count: 1 },
+    ]));
+    const b = battle(s);
+    expect(b.aliens).toHaveLength(5);
+    for (const a of b.aliens) {
+      expect(onMap(s, a)).toBe(true);
+      expect(tileAt(s.map, a.x, a.y)?.structure?.type).toBe('fence');
+    }
+    expect(() => resolveBattle(s)).not.toThrow();
+    expect(battle(resolveBattle(s)).done).toBe(true);
+  });
+
+  it('a breach grunt attacks the fence it spawned on until it falls, then paths normally', () => {
+    let s = withAliens(walledEdge(farmWithCrops()), [alien(1, 'grunt', 0, 5)]);
+    const fenceHp = () => tileAt(s.map, 0, 5)?.structure?.hp;
+    s = battleStep(s);
+    expect(fenceHp()).toBe(30 - config.aliens.grunt.dmg);
+    expect(battle(s).aliens[0]).toMatchObject({ x: 0, y: 5 });
+    while (tileAt(s.map, 0, 5)?.kind === 'structure') s = battleStep(s);
+    expect(battle(s).losses.structuresLost).toContain('fence');
+    s = battleStep(s);
+    expect(battle(s).aliens[0]).toMatchObject({ x: 1, y: 5 });
+  });
+
+  it('a breach flyer does not attack its spawn structure, it just flies', () => {
+    let s = withAliens(walledEdge(farmWithCrops()), [alien(1, 'flyer', 0, 5)]);
+    s = battleStep(s);
+    expect(tileAt(s.map, 0, 5)?.structure?.hp).toBe(30);
+    expect(battle(s).aliens[0]).not.toMatchObject({ x: 0, y: 5 });
+  });
+
+  it('prefers free edge tiles over breach tiles', () => {
+    let s = walledEdge(newGame(2));
+    s = withTile(s, 0, 3, { kind: 'wild' });
+    const b = battle(startBattle(wave(s, [{ type: 'grunt', count: 3 }])));
+    expect(b.aliens.map((a) => [a.x, a.y])).toEqual([[0, 3], [0, 3], [0, 3]]);
+  });
+
+  it('no free or breachable edge tile: nothing spawns and the battle ends cleanly as repelled', () => {
+    const s = startBattle(wave(walledEdge(newGame(1), 'silo'), [{ type: 'raider', count: 4 }]));
+    expect(battle(s).aliens).toEqual([]);
+    const r = resolveBattle(s);
+    expect(battle(r).done).toBe(true);
+    expect(battle(r).losses).toEqual({ cropsEaten: 0, structuresLost: [], goodsLost: 0, cause: [] });
+    expect(r.status).toBe('playing');
+  });
+
+  it('resolveBattle never throws: fully walled edge, fully walled farm, zero aliens', () => {
+    const mixed = [
+      { type: 'grunt' as const, count: 4 },
+      { type: 'flyer' as const, count: 2 },
+      { type: 'raider' as const, count: 2 },
+    ];
+    let farm = farmWithCrops(5);
+    for (let i = 4; i <= 11; i++)
+      for (const [x, y] of [[i, 4], [i, 11], [4, i], [11, i]] as const)
+        if (tileAt(farm.map, x, y)?.kind !== 'structure') farm = struct(farm, x, y, 'fence');
+    const cases: GameState[] = [
+      wave(walledEdge(farmWithCrops(4)), mixed),
+      wave(walledEdge(farmWithCrops(4), 'turret'), mixed),
+      wave(farm, mixed),
+      wave(walledEdge(farm), mixed),
+      wave(farmWithCrops(6), []),
+      wave(walledEdge(farmWithCrops(6)), []),
+    ];
+    for (const c of cases) {
+      let r: GameState | undefined;
+      expect(() => { r = resolveBattle(startBattle(c)); }).not.toThrow();
+      expect(r && battle(r).done).toBe(true);
+    }
+  });
+});

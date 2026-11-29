@@ -56,7 +56,8 @@ export function stepToward(from: XY, to: XY): XY {
 export const manhattan = (a: XY, b: XY) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
 
 function flyerPath(from: XY, cands: XY[]): XY[] {
-  let best = cands[0] as XY;
+  let best = cands[0];
+  if (!best || !Number.isInteger(from[0]) || !Number.isInteger(from[1])) return [];
   for (const c of cands) if (manhattan(from, c) < manhattan(from, best)) best = c;
   const path: XY[] = [];
   for (let p = from; p[0] !== best[0] || p[1] !== best[1]; ) {
