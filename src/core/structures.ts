@@ -1,5 +1,5 @@
 import { config, type StructureConfig } from './config';
-import { addLog, tileAt, withTile } from './farm';
+import { addLog, ERR_LANDING_ZONE, inLandingZone, tileAt, withTile } from './farm';
 import { ERR_STORAGE_TOO_FULL, perSiloCapacity, siloCapacity, siloUsed } from './storage';
 import { techModifiers } from './tech';
 import type { Action, GameState, Result, StructureType } from './state';
@@ -9,6 +9,7 @@ const fail = (error: string): Result => ({ ok: false, error });
 export function build(state: GameState, a: Extract<Action, { type: 'build' }>): Result {
   const t = tileAt(state.map, a.x, a.y);
   if (!t) return fail('Out of bounds');
+  if (inLandingZone(state.map, a.x, a.y)) return fail(ERR_LANDING_ZONE);
   const cfg = config.structures[a.structure] as StructureConfig | undefined;
   const part = cfg?.part;
   if (!cfg || !part) return fail('Cannot build that');

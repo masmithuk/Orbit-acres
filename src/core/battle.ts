@@ -1,5 +1,5 @@
 import { config } from './config';
-import { tileAt } from './farm';
+import { inLandingZone, tileAt } from './farm';
 import type { XY } from './path';
 import { pick } from './rng';
 import { heldUnits, siloCapacity, trimSilo } from './storage';
@@ -26,23 +26,18 @@ function farmhouseAt(map: GameMap): XY | null {
   return i < 0 ? null : [i % map.w, Math.floor(i / map.w)];
 }
 
-/** Structures an alien can spawn on when every edge tile is built over ("breach" spawn). */
+/** Structures an alien can spawn on when every landing-zone tile is built over ("breach" spawn). */
 const BREACHABLE: StructureType[] = ['fence', 'turret', 'drone'];
 
 /**
- * Spawns `state.nextWave` on distinct random non-structure edge tiles and sets `battle`.
- * With no free edge tile, aliens spawn on edge fences/turrets/drones (breach spawn) and
- * ground aliens attack that structure first. With neither, nothing spawns and the first
- * step ends the battle as repelled.
+ * Spawns `state.nextWave` on distinct random non-structure Landing zone tiles and sets `battle`.
+ * Nothing can be built there, but old saves may still hold structures on the ring: with no free
+ * ring tile, aliens spawn on ring fences/turrets/drones (breach spawn) and ground aliens attack
+ * that structure first. With neither, nothing spawns and the first step ends the battle as repelled.
  */
 export function startBattle(state: GameState): GameState {
-  const { w, h, tiles } = state.map;
-  const edge = (i: number) => {
-    const x = i % w;
-    const y = Math.floor(i / w);
-    return x === 0 || y === 0 || x === w - 1 || y === h - 1;
-  };
-  const edges = tiles.map((_, i) => i).filter(edge);
+  const { w, tiles } = state.map;
+  const edges = tiles.map((_, i) => i).filter((i) => inLandingZone(state.map, i % w, Math.floor(i / w)));
   const free = edges.filter((i) => tiles[i]?.kind !== 'structure');
   const breach = edges.filter((i) => {
     const s = tiles[i]?.structure;

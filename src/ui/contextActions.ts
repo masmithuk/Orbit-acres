@@ -1,10 +1,17 @@
 import { apply } from '../core/apply';
 import { config } from '../core/config';
+import { inLandingZone } from '../core/farm';
 import { techModifiers } from '../core/tech';
 import type { Action, CropId, GameState, GoodId, StructureType } from '../core/state';
 
-/** Actions that would succeed on tile (x,y) right now. Pure; validity comes from the core rules via `apply`. */
+export const LANDING_NOTE = 'Landing zone — aliens land here';
+
+/**
+ * Actions that would succeed on tile (x,y) right now. Pure; validity comes from the core rules via
+ * `apply`. Nothing is offered in the Landing zone (not even on structures grandfathered there).
+ */
 export function actionsForTile(state: GameState, x: number, y: number): Action[] {
+  if (inLandingZone(state.map, x, y)) return [];
   const candidates: Action[] = [{ type: 'clear', x, y }];
   for (const crop of Object.keys(config.crops) as CropId[]) candidates.push({ type: 'plant', x, y, crop });
   candidates.push({ type: 'harvest', x, y });
@@ -19,7 +26,7 @@ export function actionsForTile(state: GameState, x: number, y: number): Action[]
 /** Why the structure on (x,y) cannot be demolished right now (e.g. a full silo), or null if it can or never can. */
 export function demolishBlockedReason(state: GameState, x: number, y: number): string | null {
   const type = state.map.tiles[y * state.map.w + x]?.structure?.type;
-  if (!type || !config.structures[type].part) return null;
+  if (!type || !config.structures[type].part || inLandingZone(state.map, x, y)) return null;
   const r = apply(state, { type: 'demolish', x, y });
   return r.ok ? null : r.error;
 }
@@ -42,6 +49,7 @@ const BUILD_PARTS: GoodId[] = ['fencePart', 'turretKit', 'droneKit', 'siloKit'];
 export function unusableReasons(state: GameState, x: number, y: number): string[] {
   const t = state.map.tiles[y * state.map.w + x];
   if (!t) return [];
+  if (inLandingZone(state.map, x, y)) return [LANDING_NOTE];
   const mods = techModifiers(state);
   const heldGoods: GoodId[] = [
     ...BUILD_PARTS,

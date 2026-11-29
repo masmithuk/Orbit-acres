@@ -88,8 +88,8 @@ describe('techModifiers', () => {
   });
   it('landSurvey halves clear cost', () => {
     const s = newGame(1);
-    expect(ok(apply(s, { type: 'clear', x: 0, y: 0 })).cash).toBe(s.cash - 20);
-    expect(ok(apply(withTech(s, 'landSurvey'), { type: 'clear', x: 0, y: 0 })).cash).toBe(s.cash - 10);
+    expect(ok(apply(s, { type: 'clear', x: 1, y: 1 })).cash).toBe(s.cash - 20);
+    expect(ok(apply(withTech(s, 'landSurvey'), { type: 'clear', x: 1, y: 1 })).cash).toBe(s.cash - 10);
   });
   it('reinforcedFence doubles fence hp (not turret)', () => {
     const s = { ...newGame(1), silo: { fencePart: 1, turretKit: 1 } };

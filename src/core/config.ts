@@ -118,7 +118,8 @@ export const config = {
   envelope: { tag: 'OA1', salt: 'q7Zr~oa!4f1c9e-vw2' },
   /** Mini-game quality anchors: quality 0 -> `min`, `mid` -> 0, 1 -> `max` (linear each side). */
   miniGame: { mid: 0.5, min: -0.1, max: 0.2 },
-  map: { w: 16, h: 16 },
+  /** `landingRing`: width of the outer Landing zone (aliens land there; nothing can be built). */
+  map: { w: 16, h: 16, landingRing: 1 },
   /** Cleared start area, inclusive bounds. */
   startArea: { x0: 6, y0: 6, x1: 9, y1: 9 },
   farmhouse: { x: 7, y: 7 },

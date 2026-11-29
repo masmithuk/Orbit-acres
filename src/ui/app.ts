@@ -12,7 +12,7 @@ import { renderBulkBar, renderBulkPreview, renderSelectionPanel, selectionStatus
 import { bootState, CORRUPT_NOTICE, noticeFor, pickSeed } from './boot';
 import { stepBattleFlow } from './battleFlow';
 import { createBattleBar } from './battleScreen';
-import { actionsForTile, blockedReason, demolishBlockedReason, nextSelection, unusableReasons } from './contextActions';
+import { actionsForTile, blockedReason, demolishBlockedReason, LANDING_NOTE, nextSelection, unusableReasons } from './contextActions';
 import { h } from './dom';
 import { describeEvent } from './eventText';
 import { renderHud } from './hud';
@@ -55,6 +55,7 @@ export function startApp(root: HTMLElement): void {
 
   const hud = h('div', { class: 'hud' });
   const board = h('div', { class: 'board' });
+  const legend = h('p', { class: 'map-legend', 'data-testid': 'map-legend' }, h('span', { class: 'legend-swatch', 'aria-hidden': 'true' }), LANDING_NOTE);
   const ticker = createTicker();
   const market = createMarketPanel();
   const prices = createPriceTracker();
@@ -92,7 +93,7 @@ export function startApp(root: HTMLElement): void {
   view.onTilePaint(paintTile);
 
   root.replaceChildren(
-    h('div', { class: 'game' }, hud, board, bulkBar, tilePanel, battleBar.el, ticker.strip, nextDay, h('div', { class: 'tabs' }, ...tabBtns), panel),
+    h('div', { class: 'game' }, hud, board, legend, bulkBar, tilePanel, battleBar.el, ticker.strip, nextDay, h('div', { class: 'tabs' }, ...tabBtns), panel),
     toast,
     overlay,
   );

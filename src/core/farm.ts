@@ -23,9 +23,18 @@ export function addLog(state: GameState, msg: string): GameState {
 
 const fail = (error: string): Result => ({ ok: false, error });
 
+export const ERR_LANDING_ZONE = "Landing zone: can't build here";
+
+/** True for tiles in the outer Landing zone ring (`config.map.landingRing` tiles wide), where aliens land. */
+export function inLandingZone(map: GameMap, x: number, y: number): boolean {
+  const r = config.map.landingRing;
+  return x < r || y < r || x >= map.w - r || y >= map.h - r;
+}
+
 export function clearTile(state: GameState, a: Extract<Action, { type: 'clear' }>): Result {
   const t = tileAt(state.map, a.x, a.y);
   if (!t) return fail('Out of bounds');
+  if (inLandingZone(state.map, a.x, a.y)) return fail(ERR_LANDING_ZONE);
   if (t.kind !== 'wild') return fail('Tile is not wild');
   const cost = config.clearCost * techModifiers(state).clearCostMult;
   if (state.cash < cost) return fail('Not enough cash');
@@ -36,6 +45,7 @@ export function clearTile(state: GameState, a: Extract<Action, { type: 'clear' }
 export function plant(state: GameState, a: Extract<Action, { type: 'plant' }>): Result {
   const t = tileAt(state.map, a.x, a.y);
   if (!t) return fail('Out of bounds');
+  if (inLandingZone(state.map, a.x, a.y)) return fail(ERR_LANDING_ZONE);
   const crop = config.crops[a.crop] as (typeof config.crops)[CropId] | undefined;
   if (!crop) return fail('Unknown crop');
   if (t.kind !== 'cleared') return fail('Tile must be cleared');

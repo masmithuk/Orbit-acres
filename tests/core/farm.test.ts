@@ -42,8 +42,8 @@ describe('newGame', () => {
 
 describe('clear', () => {
   it('costs 20 and clears wild tile', () => {
-    const s = ok(newGame(1), { type: 'clear', x: 0, y: 0 });
-    expect(tileAt(s.map, 0, 0)?.kind).toBe('cleared');
+    const s = ok(newGame(1), { type: 'clear', x: 1, y: 1 });
+    expect(tileAt(s.map, 1, 1)?.kind).toBe('cleared');
     expect(s.cash).toBe(480);
   });
   it('fails on non-wild, returning the same state', () => {
@@ -56,7 +56,7 @@ describe('clear', () => {
   it('does not mutate input on success', () => {
     const s = newGame(1);
     const before = JSON.stringify(s);
-    ok(s, { type: 'clear', x: 0, y: 0 });
+    ok(s, { type: 'clear', x: 1, y: 1 });
     expect(JSON.stringify(s)).toBe(before);
   });
 });

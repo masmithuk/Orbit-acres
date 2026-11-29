@@ -16,12 +16,12 @@ const types = (s: GameState, x: number, y: number) => actionsForTile(s, x, y).ma
 
 describe('actionsForTile', () => {
   it('wild tile offers only clear', () => {
-    expect(actionsForTile(newGame(1), 0, 0)).toEqual([{ type: 'clear', x: 0, y: 0 }]);
+    expect(actionsForTile(newGame(1), 1, 1)).toEqual([{ type: 'clear', x: 1, y: 1 }]);
   });
 
   it('wild tile offers nothing when cash is short', () => {
     const s = { ...newGame(1), cash: 0 };
-    expect(actionsForTile(s, 0, 0)).toEqual([]);
+    expect(actionsForTile(s, 1, 1)).toEqual([]);
   });
 
   it('cleared tile offers plant for seeded crops and the starting turret, no other build', () => {
@@ -70,7 +70,7 @@ describe('actionsForTile', () => {
   it('returns nothing out of bounds or after game over', () => {
     const s = newGame(1);
     expect(actionsForTile(s, -1, 0)).toEqual([]);
-    expect(actionsForTile({ ...s, status: 'lost' }, 0, 0)).toEqual([]);
+    expect(actionsForTile({ ...s, status: 'lost' }, 1, 1)).toEqual([]);
   });
 });
 
@@ -100,7 +100,7 @@ describe('unusableReasons', () => {
 
   it('wild tile: held parts and seeds say to clear first, once', () => {
     const s = held(newGame(1), { fencePart: 2, turretKit: 1 });
-    expect(unusableReasons(s, 0, 0)).toEqual([`Clear this land first (${cost} cash)`]);
+    expect(unusableReasons(s, 1, 1)).toEqual([`Clear this land first (${cost} cash)`]);
   });
 
   it('drone kit without Drones tech on a cleared tile', () => {
@@ -133,7 +133,7 @@ describe('unusableReasons', () => {
     const s = { ...newGame(1), silo: { spudroot: 3 } };
     expect(unusableReasons(s, 6, 6)).toEqual(['Buy seeds to plant']);
     // not on a wild tile, and not once a plantable seed is held
-    expect(unusableReasons(s, 0, 0)).toEqual([]);
+    expect(unusableReasons(s, 1, 1)).toEqual([]);
     expect(unusableReasons({ ...s, silo: { spudroot: 3, 'seed:spudroot': 1 } }, 6, 6)).toEqual([]);
     // an unresearched seed is not plantable
     expect(unusableReasons({ ...s, silo: { spudroot: 3, 'seed:voidmelon': 1 } }, 6, 6)).toEqual([
@@ -144,7 +144,7 @@ describe('unusableReasons', () => {
 
   it('nothing held that matters -> no reasons; usable items -> no reasons', () => {
     const none: GameState = { ...newGame(1), silo: {} };
-    expect(unusableReasons(none, 0, 0)).toEqual([]);
+    expect(unusableReasons(none, 1, 1)).toEqual([]);
     expect(unusableReasons(newGame(1), 6, 6)).toEqual([]);
   });
 });

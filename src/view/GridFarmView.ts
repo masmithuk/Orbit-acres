@@ -1,10 +1,11 @@
+import { inLandingZone } from '../core/farm';
 import { h } from '../ui/dom';
 import { ALIEN_EMOJI, CROP_EMOJI, STRUCTURE_EMOJI } from '../ui/labels';
 import type { BattleState, GameState, Tile } from '../core/state';
 import type { FarmView } from './FarmView';
 
-function tileGlyph(t: Tile): string {
-  if (t.kind === 'wild') return '🌑';
+function tileGlyph(t: Tile, landing: boolean): string {
+  if (t.kind === 'wild') return landing ? '' : '🌑';
   if (t.kind === 'cleared') return '▫️';
   if (t.kind === 'plot' && t.crop) return t.crop.ready ? CROP_EMOJI[t.crop.id] : '🌱';
   if (t.structure) return STRUCTURE_EMOJI[t.structure.type];
@@ -73,9 +74,12 @@ export class GridFarmView implements FarmView {
     tiles.forEach((t, i) => {
       const cell = this.cells[i];
       if (!cell) return;
-      const glyph = aliens.get(i) ?? tileGlyph(t);
+      const x = i % w;
+      const y = Math.floor(i / w);
+      const landing = inLandingZone(state.map, x, y);
+      const glyph = aliens.get(i) ?? tileGlyph(t, landing);
       if (cell.textContent !== glyph) cell.textContent = glyph;
-      cell.className = `tile tile-${t.kind}${t.crop?.ready ? ' ready' : ''}${sel && sel.x === i % w && sel.y === Math.floor(i / w) ? ' selected' : ''}${this.picked.has(i) ? ' picked' : ''}`;
+      cell.className = `tile tile-${t.kind}${landing ? ' tile-landing' : ''}${t.crop?.ready ? ' ready' : ''}${sel && sel.x === i % w && sel.y === Math.floor(i / w) ? ' selected' : ''}${this.picked.has(i) ? ' picked' : ''}`;
     });
   }
 

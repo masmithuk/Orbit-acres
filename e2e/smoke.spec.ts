@@ -6,6 +6,16 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   await page.getByTestId('new-run').click();
   await expect(page.getByTestId('hud-day')).toHaveText('Day 1');
 
+  // The outer ring is the Landing zone: styled, explained, and offers no actions.
+  const ringTile = page.locator('.tile[data-x="0"][data-y="6"]');
+  await expect(ringTile).toHaveClass(/tile-landing/);
+  await expect(page.getByTestId('map-legend')).toContainText('Landing zone — aliens land here');
+  await ringTile.click();
+  await expect(page.getByTestId('panel-why')).toHaveText('Landing zone — aliens land here');
+  await expect(page.getByTestId('tile-panel').getByRole('button')).toHaveCount(0);
+  await ringTile.click();
+  await expect(page.getByTestId('tile-panel')).toBeHidden();
+
   // Clear a wild tile next to the start area.
   const tile = page.locator('.tile[data-x="5"][data-y="6"]');
   const cashBefore = await cashNow(page);
