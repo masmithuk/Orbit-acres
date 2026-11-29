@@ -135,6 +135,14 @@ describe('summarizeBatch', () => {
     ]);
   });
 
+  it('bulk demolish of a full silo is skipped with the storage reason', () => {
+    let s = withTile(newGame(1), 6, 6, { kind: 'structure', structure: { type: 'fence', hp: 30 } });
+    s = { ...s, silo: { fencePart: 50 } };
+    const r = runBatch(s, demolishActions(s, [{ x: 6, y: 6 }, { x: 8, y: 7 }]));
+    expect(r.failed).toEqual([{ action: { type: 'demolish', x: 8, y: 7 }, error: 'Storage too full: empty it first' }]);
+    expect(summarizeBatch(s, r.state, r.done, r.failed).lines).toContain('1 skipped (storage too full: empty it first)');
+  });
+
   it('summarises clearing with a cash line using a real minus sign', () => {
     const s = newGame(1);
     const acts = clearActions(s, [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }]);

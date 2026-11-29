@@ -1,5 +1,6 @@
 import { config, type StructureConfig } from './config';
 import { addLog, tileAt, withTile } from './farm';
+import { ERR_STORAGE_TOO_FULL, perSiloCapacity, siloCapacity, siloUsed } from './storage';
 import { techModifiers } from './tech';
 import type { Action, GameState, Result, StructureType } from './state';
 
@@ -32,6 +33,9 @@ export function demolish(state: GameState, a: Extract<Action, { type: 'demolish'
   if (t.kind !== 'structure' || !t.structure) return fail('No structure');
   const part = config.structures[t.structure.type].part;
   if (!part) return fail('Cannot demolish that');
+  if (t.structure.type === 'silo' && siloUsed(state) > siloCapacity(state) - perSiloCapacity(state)) {
+    return fail(ERR_STORAGE_TOO_FULL);
+  }
   const refund = config.market.basePrices[part] * config.demolishRefund;
   return { ok: true, state: withTile({ ...state, cash: state.cash + refund }, a.x, a.y, { kind: 'cleared' }) };
 }

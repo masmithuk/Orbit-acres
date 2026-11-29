@@ -16,6 +16,14 @@ export function actionsForTile(state: GameState, x: number, y: number): Action[]
   return candidates.filter((a) => apply(state, a).ok);
 }
 
+/** Why the structure on (x,y) cannot be demolished right now (e.g. a full silo), or null if it can or never can. */
+export function demolishBlockedReason(state: GameState, x: number, y: number): string | null {
+  const type = state.map.tiles[y * state.map.w + x]?.structure?.type;
+  if (!type || !config.structures[type].part) return null;
+  const r = apply(state, { type: 'demolish', x, y });
+  return r.ok ? null : r.error;
+}
+
 /** Why a ready crop on (x,y) cannot be harvested right now (e.g. "Silo full"), or null. */
 export function blockedReason(state: GameState, x: number, y: number): string | null {
   const t = state.map.tiles[y * state.map.w + x];

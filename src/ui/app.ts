@@ -12,7 +12,7 @@ import { renderBulkBar, renderBulkPreview, renderSelectionPanel, selectionStatus
 import { bootState, CORRUPT_NOTICE, pickSeed } from './boot';
 import { stepBattleFlow } from './battleFlow';
 import { createBattleBar } from './battleScreen';
-import { actionsForTile, blockedReason, nextSelection, unusableReasons } from './contextActions';
+import { actionsForTile, blockedReason, demolishBlockedReason, nextSelection, unusableReasons } from './contextActions';
 import { h } from './dom';
 import { describeEvent } from './eventText';
 import { renderHud } from './hud';
@@ -349,6 +349,8 @@ export function startApp(root: HTMLElement): void {
     const reason = blockedReason(state, x, y);
     const actions = actionsForTile(state, x, y);
     const why = unusableReasons(state, x, y);
+    const noDemolish = demolishBlockedReason(state, x, y);
+    if (noDemolish) why.push(noDemolish);
     tilePanel.hidden = false;
     tilePanel.replaceChildren(
       h('h3', null, `(${x}, ${y}) ${describeTile(state, x, y)}`),

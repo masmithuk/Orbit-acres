@@ -3,7 +3,7 @@ import { newGame } from '../../src/core/newGame';
 import { apply } from '../../src/core/apply';
 import { config } from '../../src/core/config';
 import { withTile } from '../../src/core/farm';
-import { actionsForTile, unusableReasons } from '../../src/ui/contextActions';
+import { actionsForTile, demolishBlockedReason, unusableReasons } from '../../src/ui/contextActions';
 import { actionLabel, describeTile } from '../../src/ui/labels';
 import type { GameState } from '../../src/core/state';
 
@@ -146,5 +146,16 @@ describe('unusableReasons', () => {
     const none: GameState = { ...newGame(1), silo: {} };
     expect(unusableReasons(none, 0, 0)).toEqual([]);
     expect(unusableReasons(newGame(1), 6, 6)).toEqual([]);
+  });
+});
+
+describe('demolishBlockedReason', () => {
+  it('names why a full silo cannot be demolished; null otherwise', () => {
+    const full = { ...newGame(1), silo: { fencePart: 50 } };
+    expect(actionsForTile(full, 8, 7).some((a) => a.type === 'demolish')).toBe(false);
+    expect(demolishBlockedReason(full, 8, 7)).toBe('Storage too full: empty it first');
+    expect(demolishBlockedReason(newGame(1), 8, 7)).toBeNull();
+    expect(demolishBlockedReason(full, 7, 7)).toBeNull(); // farmhouse is never demolishable
+    expect(demolishBlockedReason(full, 6, 6)).toBeNull();
   });
 });

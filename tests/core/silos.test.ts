@@ -130,3 +130,40 @@ describe('end to end: buy a siloKit, it arrives, build it', () => {
     expect(siloCapacity(s)).toBe(before + 100);
   });
 });
+
+describe('review round 1: demolish guard and price normalisation', () => {
+  const ERR = 'Storage too full: empty it first';
+  it('refuses demolishing a silo when held goods would not fit the remaining capacity', () => {
+    const s = { ...newGame(1), silo: { fencePart: 11 } }; // capacity left after demolish: 10
+    expect(apply(s, { type: 'demolish', x: 8, y: 7 })).toEqual({ ok: false, error: ERR });
+    expect(apply({ ...s, silo: { fencePart: 10 } }, { type: 'demolish', x: 8, y: 7 }).ok).toBe(true);
+  });
+  it('counts in-transit orders', () => {
+    const order = { id: 1, good: 'fencePart' as const, qty: 6, supplier: 'core' as const, arrivesDay: 9, paid: 1 };
+    const s: GameState = { ...newGame(1), silo: { fencePart: 5 }, orders: [order], nextOrderId: 2 };
+    expect(apply(s, { type: 'demolish', x: 8, y: 7 })).toEqual({ ok: false, error: ERR });
+    expect(apply({ ...s, silo: { fencePart: 4 } }, { type: 'demolish', x: 8, y: 7 }).ok).toBe(true);
+  });
+  it('with a second silo, one can go while the rest still fit', () => {
+    const s = { ...struct(newGame(1), 6, 6, 'silo'), silo: { fencePart: 110 } };
+    const r = ok(apply(s, { type: 'demolish', x: 6, y: 6 }));
+    expect(apply(r, { type: 'demolish', x: 8, y: 7 })).toEqual({ ok: false, error: ERR });
+  });
+  it('other structures are not affected by a full store', () => {
+    const s = struct({ ...newGame(1), silo: { fencePart: 110 } }, 6, 6, 'fence');
+    expect(apply(s, { type: 'demolish', x: 6, y: 6 }).ok).toBe(true);
+  });
+  it('deserialize replaces non-finite or non-number saved prices with base prices', () => {
+    const d = JSON.parse(serialize(newGame(1)));
+    d.markets.local.prices.spudroot = null;
+    d.markets.local.prices.turretKit = 'cheap';
+    d.markets.local.prices.fencePart = 12.5;
+    const r = deserialize(JSON.stringify(d).replace('"glowgrain":9', '"glowgrain":1e999'));
+    if (!('state' in r)) throw new Error(r.error);
+    const p = r.state.markets.local.prices;
+    expect(p.spudroot).toBe(config.market.basePrices.spudroot);
+    expect(p.turretKit).toBe(config.market.basePrices.turretKit);
+    expect(p.glowgrain).toBe(config.market.basePrices.glowgrain);
+    expect(p.fencePart).toBe(12.5);
+  });
+});

@@ -1,6 +1,6 @@
 import { config } from './config';
 import { findSupplier } from './market';
-import type { GameState, SupplierId } from './state';
+import type { GameState, GoodId, SupplierId } from './state';
 
 export const serialize = (state: GameState): string => JSON.stringify(state);
 
@@ -52,10 +52,18 @@ export function deserialize(raw: string | null): LoadResult {
   return { state: withAllPrices(data as GameState) };
 }
 
-/** Fills any good missing from the local market (e.g. one added after the save) with its base price. */
+/**
+ * Every good gets a usable local price: missing ones (e.g. a good added after the save) and saved
+ * values that are not finite numbers fall back to the base price.
+ */
 function withAllPrices(s: GameState): GameState {
   const local = s.markets.local;
-  const prices = { ...config.market.basePrices, ...local.prices };
+  const saved = local.prices as Record<string, unknown>;
+  const prices = { ...config.market.basePrices };
+  for (const good of Object.keys(prices) as GoodId[]) {
+    const v = saved[good];
+    if (typeof v === 'number' && Number.isFinite(v)) prices[good] = v;
+  }
   return { ...s, markets: { ...s.markets, local: { ...local, prices } } };
 }
 
