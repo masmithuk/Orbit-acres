@@ -74,8 +74,8 @@ describe('builders', () => {
   it('selection builders filter by tile kind and sort y-major regardless of input order', () => {
     let s = newGame(1);
     s = ready(s, 6, 7);
-    const tiles = [{ x: 9, y: 9 }, { x: 0, y: 0 }, { x: 6, y: 7 }, { x: 6, y: 6 }, { x: 7, y: 7 }, { x: 8, y: 7 }];
-    expect(clearActions(s, tiles).map(pos)).toEqual(['0,0']);
+    const tiles = [{ x: 9, y: 9 }, { x: 1, y: 1 }, { x: 6, y: 7 }, { x: 6, y: 6 }, { x: 7, y: 7 }, { x: 8, y: 7 }];
+    expect(clearActions(s, tiles).map(pos)).toEqual(['1,1']);
     expect(plantActions(s, tiles, 'spudroot').map(pos)).toEqual(['6,6', '9,9']);
     expect(buildActions(s, tiles, 'turret').map(pos)).toEqual(['6,6', '9,9']);
     expect(harvestActions(s, tiles).map(pos)).toEqual(['6,7']);

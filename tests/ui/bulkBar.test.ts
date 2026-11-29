@@ -32,7 +32,7 @@ describe('barOptions', () => {
 });
 
 describe('selectionOptions', () => {
-  const tiles = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 6, y: 6 }, { x: 7, y: 6 }, { x: 6, y: 7 }];
+  const tiles = [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 6, y: 6 }, { x: 7, y: 6 }, { x: 6, y: 7 }];
 
   it('is empty for an empty selection', () => {
     expect(selectionOptions(newGame(1), [])).toEqual([]);
@@ -65,7 +65,7 @@ describe('selectionOptions', () => {
 });
 
 describe('UAT5 carried minors', () => {
-  const tiles = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 6, y: 6 }, { x: 7, y: 6 }, { x: 6, y: 7 }];
+  const tiles = [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 6, y: 6 }, { x: 7, y: 6 }, { x: 6, y: 7 }];
   it('Clear is limited to affordable tiles, with count and cost in the label', () => {
     const base = newGame(1);
     const s = { ...base, cash: config.clearCost * 1.5 };

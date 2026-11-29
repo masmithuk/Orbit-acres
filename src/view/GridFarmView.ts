@@ -129,7 +129,7 @@ export class GridFarmView implements FarmView {
   destroy(): void {
     window.removeEventListener('pointerup', this.endPaint);
     window.removeEventListener('pointercancel', this.endPaint);
-    this.overlay.clear();
+    this.overlay.clear(true);
     this.wrap?.remove();
     this.wrap = null;
     this.grid = null;

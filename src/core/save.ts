@@ -60,10 +60,11 @@ export function deserialize(raw: string | null): LoadResult {
   return { state: withShots(withAllPrices(data as GameState)) };
 }
 
-/** Saves from before attack animations have no `battle.shots`; anything malformed becomes []. */
+/** Saves from before attack animations have no `battle.shots` / `battle.fled`; anything malformed becomes []. */
 function withShots(s: GameState): GameState {
-  if (!s.battle || Array.isArray(s.battle.shots)) return s;
-  return { ...s, battle: { ...s.battle, shots: [] } };
+  const b = s.battle;
+  if (!b || (Array.isArray(b.shots) && Array.isArray(b.fled))) return s;
+  return { ...s, battle: { ...b, shots: Array.isArray(b.shots) ? b.shots : [], fled: Array.isArray(b.fled) ? b.fled : [] } };
 }
 
 /**

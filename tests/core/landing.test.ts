@@ -4,7 +4,8 @@ import { config } from '../../src/core/config';
 import { ERR_LANDING_ZONE, inLandingZone, withTile } from '../../src/core/farm';
 import { newGame } from '../../src/core/newGame';
 import { resolveBattle, startBattle } from '../../src/core/battle';
-import { actionsForTile, unusableReasons, LANDING_NOTE } from '../../src/ui/contextActions';
+import { actionsForTile, demolishBlockedReason, unusableReasons, LANDING_NOTE } from '../../src/ui/contextActions';
+import { buildActions, clearActions, plantActions } from '../../src/core/batch';
 import type { AlienType, GameState, Tile } from '../../src/core/state';
 
 const ring = (s: GameState): [number, number][] => {
@@ -44,15 +45,42 @@ describe('landing zone (UAT12)', () => {
     expect(apply(s, { type: 'clear', x: 1, y: 1 }).ok).toBe(true);
   });
 
-  it('actionsForTile offers nothing on the ring; the panel explains why', () => {
+  it('actionsForTile offers no clear/plant/build on the ring; the panel explains why', () => {
     let s = rich(newGame(1));
     s = withTile(s, 0, 5, { kind: 'cleared' });
-    s = withTile(s, 3, 0, { kind: 'structure', structure: { type: 'fence', hp: 1 } });
-    for (const [x, y] of [[0, 0], [0, 5], [3, 0], [15, 15]] as const) {
+    for (const [x, y] of [[0, 0], [0, 5], [15, 15]] as const) {
       expect(actionsForTile(s, x, y)).toEqual([]);
       expect(unusableReasons(s, x, y)).toEqual([LANDING_NOTE]);
     }
     expect(LANDING_NOTE).toBe('Landing zone — aliens land here');
+  });
+
+  it('old-save ring structures and crops still offer harvest, repair and demolish', () => {
+    let s: GameState = { ...rich(newGame(1)), silo: { repairKit: 2 } };
+    s = withTile(s, 3, 0, { kind: 'structure', structure: { type: 'fence', hp: 1 } });
+    s = withTile(s, 0, 4, { kind: 'plot', crop: { id: 'spudroot', growth: 3, ready: true, daysReady: 0 } });
+    expect(actionsForTile(s, 3, 0).map((a) => a.type)).toEqual(['repair', 'demolish']);
+    expect(actionsForTile(s, 0, 4).map((a) => a.type)).toEqual(['harvest']);
+    expect(apply(s, { type: 'demolish', x: 3, y: 0 }).ok).toBe(true);
+    expect(apply(s, { type: 'repair', x: 3, y: 0 }).ok).toBe(true);
+    expect(apply(s, { type: 'harvest', x: 0, y: 4 }).ok).toBe(true);
+  });
+
+  it('a full old-save ring silo explains why it cannot be demolished', () => {
+    let s = newGame(1);
+    s = withTile(s, 2, 0, { kind: 'structure', structure: { type: 'silo', hp: 60 } });
+    s = { ...s, silo: { spudroot: 150 } };
+    expect(demolishBlockedReason(s, 2, 0)).toBe('Storage too full: empty it first');
+  });
+
+  it('batch clear/plant/build actions skip ring tiles', () => {
+    let s = rich(newGame(1));
+    s = withTile(s, 0, 5, { kind: 'cleared' });
+    s = withTile(s, 1, 5, { kind: 'cleared' });
+    const tiles = [{ x: 0, y: 3 }, { x: 1, y: 3 }, { x: 0, y: 5 }, { x: 1, y: 5 }];
+    expect(clearActions(s, tiles)).toEqual([{ type: 'clear', x: 1, y: 3 }]);
+    expect(plantActions(s, tiles, 'spudroot')).toEqual([{ type: 'plant', x: 1, y: 5, crop: 'spudroot' }]);
+    expect(buildActions(s, tiles, 'fence')).toEqual([{ type: 'build', x: 1, y: 5, structure: 'fence' }]);
   });
 
   it('newGame start area is untouched and entirely off the ring', () => {

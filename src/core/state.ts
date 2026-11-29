@@ -85,6 +85,8 @@ export interface BattleState {
   tally: { spawned: Partial<Record<AlienType, number>>; events: BattleLossEvent[] };
   /** Hits made in the most recent step (replaced every step). */
   shots: Shot[];
+  /** Ids of aliens sent away by the latest Flare (not killed); cleared on the next step. */
+  fled: number[];
 }
 
 export interface GameState {

@@ -8,10 +8,10 @@ export const LANDING_NOTE = 'Landing zone — aliens land here';
 
 /**
  * Actions that would succeed on tile (x,y) right now. Pure; validity comes from the core rules via
- * `apply`. Nothing is offered in the Landing zone (not even on structures grandfathered there).
+ * `apply` (which blocks clear/plant/build in the Landing zone; harvest/repair/demolish of things
+ * left there by old saves still work).
  */
 export function actionsForTile(state: GameState, x: number, y: number): Action[] {
-  if (inLandingZone(state.map, x, y)) return [];
   const candidates: Action[] = [{ type: 'clear', x, y }];
   for (const crop of Object.keys(config.crops) as CropId[]) candidates.push({ type: 'plant', x, y, crop });
   candidates.push({ type: 'harvest', x, y });
@@ -26,7 +26,7 @@ export function actionsForTile(state: GameState, x: number, y: number): Action[]
 /** Why the structure on (x,y) cannot be demolished right now (e.g. a full silo), or null if it can or never can. */
 export function demolishBlockedReason(state: GameState, x: number, y: number): string | null {
   const type = state.map.tiles[y * state.map.w + x]?.structure?.type;
-  if (!type || !config.structures[type].part || inLandingZone(state.map, x, y)) return null;
+  if (!type || !config.structures[type].part) return null;
   const r = apply(state, { type: 'demolish', x, y });
   return r.ok ? null : r.error;
 }

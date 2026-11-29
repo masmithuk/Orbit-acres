@@ -134,6 +134,7 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   await expect(page.getByTestId('battle-bar')).toBeVisible();
   // Aliens are drawn by the overlay (sprites), not as tile glyphs.
   await expect(page.locator('.alien-sprite')).not.toHaveCount(0);
+  await expect(page.getByTestId('farmer-sprite')).toHaveCount(1);
   await expect(page.locator('.tile', { hasText: /👾|🦇|🦀/ })).toHaveCount(0);
   await page.getByTestId('battle-speed').click(); // x2
 

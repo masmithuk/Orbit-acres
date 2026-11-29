@@ -8,6 +8,19 @@ const ZAP_SWING = 0.18;
 /** Fraction of the way from the farmer to the target that the pitchfork jab reaches. */
 const JAB_REACH = 0.6;
 
+/** Where an alien sent away by a Flare glides to: one tile past the nearest map edge (ties: left, right, top, bottom). */
+export function fleeTarget(x: number, y: number, w: number, h: number): Pt {
+  const options: [number, Pt][] = [
+    [x, [-1, y]],
+    [w - 1 - x, [w, y]],
+    [y, [x, -1]],
+    [h - 1 - y, [x, h]],
+  ];
+  let best = options[0]!;
+  for (const o of options) if (o[0] < best[0]) best = o;
+  return best[1];
+}
+
 /**
  * Tracer polyline for a shot in tile units (tile centres at x + 0.5). Turret/neighbour: a straight
  * line. Drone: a zig-zag zap. Farmer: a short jab from the farmer toward the target. Pure.

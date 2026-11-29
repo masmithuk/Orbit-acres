@@ -72,6 +72,7 @@ export function startBattle(state: GameState): GameState {
     neighbourStepsLeft: 0,
     tally: { spawned, events: [] },
     shots: [],
+    fled: [],
   };
   return { ...state, rng, battle };
 }
@@ -267,6 +268,7 @@ export function battleStep(state: GameState): GameState {
       farmer: { ...prev.farmer },
       tally: { spawned: { ...prev.tally.spawned }, events: prev.tally.events.slice() },
       shots: [],
+      fled: [],
     },
   };
   fire(sim);
@@ -308,7 +310,7 @@ export function panic(state: GameState, a: Extract<Action, { type: 'panic' }>): 
         .slice(0, config.battle.flare.count)
         .map((x) => x.id),
     );
-    battle = { ...b, used, aliens: b.aliens.filter((x) => !leaving.has(x.id)) };
+    battle = { ...b, used, aliens: b.aliens.filter((x) => !leaving.has(x.id)), fled: [...leaving] };
   } else {
     battle = { ...b, used, neighbourStepsLeft: config.battle.neighbour.steps };
   }

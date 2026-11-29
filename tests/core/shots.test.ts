@@ -107,4 +107,25 @@ describe('BattleState.shots (UAT12)', () => {
     if (!('state' in g)) throw new Error('load failed');
     expect(g.state.battle!.shots).toEqual([]);
   });
+
+  it('Flare: leavers are listed in battle.fled (not as kills); the next step resets it', () => {
+    const s0 = startBattle({ ...newGame(1), nextWave: { ...newGame(1).nextWave, aliens: [] } });
+    expect(s0.battle!.fled).toEqual([]);
+    let s = battleWith(newGame(1), [alien(1, 'grunt', 1, 1), alien(2, 'grunt', 7, 5), alien(3, 'grunt', 14, 14), alien(4, 'grunt', 6, 7), alien(5, 'grunt', 8, 8)]);
+    s = { ...s, cash: 1000 };
+    const r = panic(s, { type: 'panic', kind: 'flare' });
+    if (!r.ok) throw new Error(r.error);
+    expect([...r.state.battle!.fled].sort()).toEqual([2, 4, 5]);
+    expect(r.state.battle!.shots).toEqual([]);
+    expect(battleStep(r.state).battle!.fled).toEqual([]);
+  });
+
+  it('old saves without fled load with fled = []', () => {
+    const s = battleWith(newGame(1), [alien(1, 'grunt', 3, 5)]);
+    const legacy: Partial<typeof s.battle> = { ...s.battle! };
+    delete legacy.fled;
+    const loaded = deserialize(serialize({ ...s, battle: legacy } as unknown as GameState));
+    if (!('state' in loaded)) throw new Error('load failed');
+    expect(loaded.state.battle!.fled).toEqual([]);
+  });
 });

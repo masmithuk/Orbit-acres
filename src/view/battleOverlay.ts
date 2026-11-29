@@ -2,7 +2,7 @@ import { config } from '../core/config';
 import { h } from '../ui/dom';
 import { ALIEN_EMOJI } from '../ui/labels';
 import type { BattleState, Shot } from '../core/state';
-import { shotPath } from './shotGeometry';
+import { fleeTarget, shotPath } from './shotGeometry';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -26,7 +26,11 @@ export function play(el: Element, frames: Keyframe[], ms: number, done?: () => v
 interface Sprite {
   el: HTMLElement;
   glyph: HTMLElement;
+  x: number;
+  y: number;
 }
+
+const FARMER_EMOJI = '🧑‍🌾';
 
 function svg(tag: string, attrs: Record<string, string | number>): SVGElement {
   const el = document.createElementNS(SVG_NS, tag);
@@ -41,13 +45,15 @@ const validShot = (x: Shot): boolean =>
  * Battle overlay over the farm grid: one absolutely-positioned sprite per alien (keyed by id) that
  * persists across renders and glides between tiles with a CSS transform transition. Positions are
  * percentages of the sprite's own size (one tile), so they stay correct when the board resizes.
- * An SVG layer in tile units (viewBox = cols × rows) draws each step's shots as short-lived tracers.
+ * The farmer gets a sprite too, so his pitchfork jabs come from him. An SVG layer in tile units
+ * (viewBox = cols × rows) draws each step's shots as short-lived tracers.
  */
 export class BattleOverlay {
   readonly el: HTMLElement;
   private readonly fx: SVGElement;
   private sprites = new Map<number, Sprite>();
-  /** Battle step whose shots were last drawn (so a re-render never replays them). */
+  private farmer: Sprite | null = null;
+  /** Battle step whose shots were last drawn (so a re-render never replays them); -1 when no battle is shown. */
   private shotStep = -1;
 
   constructor() {
@@ -66,30 +72,33 @@ export class BattleOverlay {
     const box = `0 0 ${cols} ${rows}`;
     if (this.fx.getAttribute('viewBox') !== box) this.fx.setAttribute('viewBox', box);
     if (!battle) {
-      this.clear();
+      this.clear(false);
       return;
     }
     const reduced = reducedMotion();
+    // First render of a battle already under way (e.g. resumed): its last shots are stale, don't draw them.
+    if (this.shotStep === -1 && battle.step > 0) this.shotStep = battle.step;
     const live = new Set<number>();
     for (const a of battle.aliens.slice(0, anim.maxSprites)) {
       live.add(a.id);
-      let s = this.sprites.get(a.id);
-      if (!s) {
-        const glyph = h('span', { class: 'alien-glyph' }, ALIEN_EMOJI[a.type]);
-        s = { el: h('div', { class: `alien-sprite alien-${a.type}`, 'data-id': a.id }, glyph), glyph };
-        s.el.style.transform = this.pos(a.x, a.y);
-        this.sprites.set(a.id, s);
-        this.el.insertBefore(s.el, this.fx); // tracers draw on top
-        if (!reduced) play(glyph, [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'scale(1)' }], anim.spawnMs);
-        continue;
-      }
-      const t = this.pos(a.x, a.y);
-      if (s.el.style.transform !== t) s.el.style.transform = t;
+      const s = this.sprites.get(a.id);
+      if (s) this.moveTo(s, a.x, a.y);
+      else this.sprites.set(a.id, this.spawn(`alien-sprite alien-${a.type}`, ALIEN_EMOJI[a.type], a.x, a.y, reduced, a.id));
     }
+    const fled = new Set(Array.isArray(battle.fled) ? battle.fled : []);
     for (const [id, s] of this.sprites) {
       if (live.has(id)) continue;
       this.sprites.delete(id);
-      this.pop(s, reduced);
+      if (fled.has(id)) this.flee(s, cols, rows, reduced);
+      else this.pop(s, reduced);
+    }
+    const f = battle.farmer;
+    if (f && Number.isFinite(f.x) && Number.isFinite(f.y) && !battle.done) {
+      if (this.farmer) this.moveTo(this.farmer, f.x, f.y);
+      else this.farmer = this.spawn('farmer-sprite', FARMER_EMOJI, f.x, f.y, reduced);
+    } else if (this.farmer) {
+      this.farmer.el.remove();
+      this.farmer = null;
     }
     if (battle.step !== this.shotStep) {
       this.shotStep = battle.step;
@@ -125,6 +134,36 @@ export class BattleOverlay {
     play(g, [{ opacity: 1 }, { opacity: 0 }], anim.tracerMs, () => g.remove());
   }
 
+  private spawn(cls: string, emoji: string, x: number, y: number, reduced: boolean, id?: number): Sprite {
+    const glyph = h('span', { class: 'alien-glyph' }, emoji);
+    const el = h('div', id === undefined ? { class: cls, 'data-testid': 'farmer-sprite' } : { class: cls, 'data-id': id }, glyph);
+    el.style.transform = this.pos(x, y);
+    this.el.insertBefore(el, this.fx); // tracers draw on top
+    if (!reduced) play(glyph, [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'scale(1)' }], anim.spawnMs);
+    return { el, glyph, x, y };
+  }
+
+  private moveTo(s: Sprite, x: number, y: number): void {
+    s.x = x;
+    s.y = y;
+    const t = this.pos(x, y);
+    if (s.el.style.transform !== t) s.el.style.transform = t;
+  }
+
+  /** Flare leaver: glides off past the nearest map edge while fading, then is removed (no kill pop). */
+  private flee(s: Sprite, cols: number, rows: number, reduced: boolean): void {
+    s.el.classList.add('dying', 'fleeing');
+    if (reduced) {
+      s.el.remove();
+      return;
+    }
+    const [tx, ty] = fleeTarget(s.x, s.y, cols, rows);
+    play(s.el, [
+      { transform: this.pos(s.x, s.y), opacity: 1 },
+      { transform: this.pos(tx, ty), opacity: 0 },
+    ], anim.fleeMs, () => s.el.remove());
+  }
+
   /** Short pop/fade, then the sprite is removed. */
   private pop(s: Sprite, reduced: boolean): void {
     s.el.classList.add('dying');
@@ -143,12 +182,19 @@ export class BattleOverlay {
     return `translate(${x * 100}%, ${y * 100}%)`;
   }
 
-  /** Drops every sprite and tracer at once (battle over / new run); nothing is left running. */
-  clear(): void {
+  /**
+   * Battle gone: drops the live sprites. Unless `hard` (view destroyed), sprites already popping or
+   * fleeing and tracers still fading finish their short animations and then remove themselves.
+   */
+  clear(hard = false): void {
     this.shotStep = -1;
-    if (this.sprites.size === 0 && this.el.childElementCount === 1 && !this.fx.firstChild) return;
+    for (const s of this.sprites.values()) s.el.remove();
     this.sprites.clear();
-    this.fx.replaceChildren();
-    this.el.replaceChildren(this.fx);
+    this.farmer?.el.remove();
+    this.farmer = null;
+    if (hard) {
+      this.fx.replaceChildren();
+      this.el.replaceChildren(this.fx);
+    }
   }
 }

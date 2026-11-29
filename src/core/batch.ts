@@ -1,6 +1,6 @@
 import { apply } from './apply';
 import { config } from './config';
-import { tileAt } from './farm';
+import { inLandingZone, tileAt } from './farm';
 import { maxHp } from './structures';
 import type { Action, CropId, GameState, StructureType } from './state';
 
@@ -46,7 +46,7 @@ function allTiles(state: GameState): TilePos[] {
 }
 
 /** Tiles (deduplicated, y-major) for which `keep` holds on the tile record. */
-function pick(state: GameState, tiles: TilePos[], keep: (t: NonNullable<ReturnType<typeof tileAt>>) => boolean): TilePos[] {
+function pick(state: GameState, tiles: TilePos[], keep: (t: NonNullable<ReturnType<typeof tileAt>>, p: TilePos) => boolean): TilePos[] {
   const seen = new Set<string>();
   return tiles
     .filter((p) => {
@@ -54,21 +54,24 @@ function pick(state: GameState, tiles: TilePos[], keep: (t: NonNullable<ReturnTy
       if (seen.has(key)) return false;
       seen.add(key);
       const t = tileAt(state.map, p.x, p.y);
-      return t !== undefined && keep(t);
+      return t !== undefined && keep(t, p);
     })
     .sort(byTileOrder);
 }
 
+/** Clear/plant/build are never offered in the Landing zone. */
+const buildable = (state: GameState, p: TilePos) => !inLandingZone(state.map, p.x, p.y);
+
 export function clearActions(state: GameState, tiles: TilePos[]): Action[] {
-  return pick(state, tiles, (t) => t.kind === 'wild').map(({ x, y }) => ({ type: 'clear', x, y }));
+  return pick(state, tiles, (t, p) => t.kind === 'wild' && buildable(state, p)).map(({ x, y }) => ({ type: 'clear', x, y }));
 }
 
 export function plantActions(state: GameState, tiles: TilePos[], crop: CropId): Action[] {
-  return pick(state, tiles, (t) => t.kind === 'cleared').map(({ x, y }) => ({ type: 'plant', x, y, crop }));
+  return pick(state, tiles, (t, p) => t.kind === 'cleared' && buildable(state, p)).map(({ x, y }) => ({ type: 'plant', x, y, crop }));
 }
 
 export function buildActions(state: GameState, tiles: TilePos[], structure: StructureType): Action[] {
-  return pick(state, tiles, (t) => t.kind === 'cleared').map(({ x, y }) => ({ type: 'build', x, y, structure }));
+  return pick(state, tiles, (t, p) => t.kind === 'cleared' && buildable(state, p)).map(({ x, y }) => ({ type: 'build', x, y, structure }));
 }
 
 export function harvestActions(state: GameState, tiles: TilePos[]): Action[] {
