@@ -22,7 +22,7 @@ describe('blockedReason', () => {
     let s = newGame(1);
     s = withTile(s, 6, 6, { kind: 'plot', crop: { id: 'spudroot', growth: 9, ready: true, daysReady: 0 } });
     expect(blockedReason(s, 6, 6)).toBeNull();
-    s = { ...s, silo: { spudroot: config.siloStorage.base } };
+    s = { ...s, silo: { spudroot: config.siloStorage.base + config.storage.houseCap } };
     expect(blockedReason(s, 6, 6)).toBe('Silo full');
     expect(blockedReason(s, 0, 0)).toBeNull();
   });

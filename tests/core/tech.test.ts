@@ -115,7 +115,7 @@ describe('techModifiers', () => {
     expect(apply(withTech(s, 'drones'), { type: 'build', x: 6, y: 6, structure: 'drone' }).ok).toBe(true);
   });
   it('biggerSilo +100', () => {
-    expect(siloCapacity(withTech(newGame(1), 'biggerSilo'))).toBe(200);
+    expect(siloCapacity(withTech(newGame(1), 'biggerSilo'))).toBe(210);
   });
   it('lowFees shrinks spread by a third', () => {
     const s = newGame(1);

@@ -98,6 +98,8 @@ export const config = {
   farmhouse: { x: 7, y: 7 },
   silo: { x: 8, y: 7 },
   /** Silo storage: base capacity and bonus per `biggerSilo` tech (Task 8 routes via techModifiers). */
+  /** Farmhouse storage: always available while the farmhouse stands, even with no silo. */
+  storage: { houseCap: 10 },
   siloStorage: { base: 100, biggerSiloBonus: 100 },
   /** Max days a fast-forward runs before stopping. */
   ffMaxDays: 30,
@@ -110,7 +112,7 @@ export const config = {
   /** A destroyed silo can be rebuilt on a cleared tile for one of this part. */
   siloRebuildPart: 'turretKit' as GoodId,
   guidance: {
-    landing: (day: number) => `Aliens land on day ${day}. Tap a cleared tile → Build turret.`,
+    landing: (day: number) => `Aliens land on day ${day}. Buy a turret kit, then tap a cleared ▫️ tile → Build turret.`,
     wave1: 'Build turrets; drones stop flyers.',
     flyerWave: 'Flyers ignore fences — research Drones.',
     lowFunds: 'Low funds: sell goods or plant now — you lose if broke at day end.',

@@ -1,16 +1,39 @@
 import { config } from './config';
 import { techModifiers } from './tech';
-import type { CropId, GameState } from './state';
+import type { CropId, GameState, GoodId } from './state';
 
 /** Total units held in the silo (crops, seeds and goods). */
 export function siloUsed(state: GameState): number {
   return Object.values(state.silo).reduce<number>((sum, n) => sum + (n ?? 0), 0);
 }
 
-/** Silo capacity including tech bonus. */
+/** Total storage capacity: silo (incl. tech bonus) if it stands, plus the farmhouse's houseCap while it stands. */
 export function siloCapacity(state: GameState): number {
-  if (!state.map.tiles.some((t) => t.structure?.type === 'silo')) return 0;
-  return config.siloStorage.base + techModifiers(state).siloBonus;
+  const has = (type: string) => state.map.tiles.some((t) => t.structure?.type === type);
+  const silo = has('silo') ? config.siloStorage.base + techModifiers(state).siloBonus : 0;
+  return silo + (has('farmhouse') ? config.storage.houseCap : 0);
+}
+
+/**
+ * Drops goods until at most `keep` units remain: crops first (config order), then every other
+ * good in sorted GoodId key order. Returns the trimmed silo and the number of units removed.
+ */
+export function trimSilo(silo: GameState['silo'], keep: number): { silo: GameState['silo']; lost: number } {
+  const out = { ...silo };
+  let over = Object.values(out).reduce<number>((n, q) => n + (q ?? 0), 0) - keep;
+  let lost = 0;
+  const cropIds = Object.keys(config.crops) as GoodId[];
+  const others = (Object.keys(out) as GoodId[]).filter((g) => !cropIds.includes(g)).sort();
+  for (const good of [...cropIds, ...others]) {
+    if (over <= 0) break;
+    const have = out[good] ?? 0;
+    const take = Math.min(have, over);
+    if (take > 0) out[good] = have - take;
+    over -= take;
+    lost += take;
+  }
+  for (const good of Object.keys(out) as GoodId[]) if (!out[good]) delete out[good];
+  return { silo: out, lost };
 }
 
 /**

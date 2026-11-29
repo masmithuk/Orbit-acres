@@ -165,7 +165,7 @@ describe('battle', () => {
     expect(battle(s).farmer).toEqual({ x: 7, y: 6 });
   });
 
-  it('a raider damages the silo, and losing the silo clears the stored goods', () => {
+  it('a raider damages the silo, and losing the silo keeps only the house cap', () => {
     let s = newGame(1);
     s = { ...s, silo: { 'seed:spudroot': 4, spudroot: 19 } };
     s = startBattle(wave(s, [{ type: 'raider', count: 3 }]));
@@ -179,9 +179,20 @@ describe('battle', () => {
     expect(sawDamage).toBe(true);
     expect(b.losses.structuresLost).toContain('silo');
     expect(tileAt(s.map, 8, 7)?.kind).toBe('cleared');
-    expect(s.silo).toEqual({});
-    expect(b.losses.goodsLost).toBe(23);
-    expect(b.losses.cause).toContain('Silo destroyed by raiders: 23 goods lost');
+    // 23 units: spudroot (crop) removed first, 13 of 19 gone; seeds kept.
+    expect(s.silo).toEqual({ 'seed:spudroot': 4, spudroot: 6 });
+    expect(b.losses.goodsLost).toBe(13);
+    expect(b.losses.cause).toContain('Silo destroyed by raiders: 13 goods lost (house kept 10)');
+  });
+
+  it('silo destruction removes crops first (config order), then other goods by key order', () => {
+    let s = newGame(1);
+    s = { ...s, silo: { fencePart: 5, turretKit: 5, glowgrain: 3, spudroot: 4 } };
+    s = startBattle(wave(s, [{ type: 'raider', count: 3 }]));
+    while (!battle(s).done) s = battleStep(s);
+    // 17 units -> keep 10: drop spudroot 4, glowgrain 3 (7 crops), then fencePart 0 of 5? keep fence 5, turret 5.
+    expect(s.silo).toEqual({ fencePart: 5, turretKit: 5 });
+    expect(battle(s).losses.goodsLost).toBe(7);
   });
 
   it('a fully walled farm: grunts chew a fence and never freeze', () => {

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { newGame } from '../../src/core/newGame';
 import { apply } from '../../src/core/apply';
 import { siloUsed, siloCapacity, spoil } from '../../src/core/storage';
+import { config } from '../../src/core/config';
 import type { GameState } from '../../src/core/state';
 
 function withSilo(s: GameState, silo: GameState['silo']): GameState {
@@ -15,10 +16,11 @@ function readyPlot(s: GameState): GameState {
 }
 
 describe('storage', () => {
-  it('capacity is 100, +100 with biggerSilo', () => {
+  it('capacity is silo 100 + house 10, silo +100 with biggerSilo', () => {
     const s = newGame(1);
-    expect(siloCapacity(s)).toBe(100);
-    expect(siloCapacity({ ...s, tech: ['biggerSilo'] })).toBe(200);
+    expect(config.storage.houseCap).toBe(10);
+    expect(siloCapacity(s)).toBe(110);
+    expect(siloCapacity({ ...s, tech: ['biggerSilo'] })).toBe(210);
   });
 
   it('siloUsed sums all stored units', () => {
@@ -27,11 +29,11 @@ describe('storage', () => {
   });
 
   it('harvest beyond capacity stores only what fits and logs the loss', () => {
-    const s = readyPlot(withSilo(newGame(1), { glowgrain: 98 }));
+    const s = readyPlot(withSilo(newGame(1), { glowgrain: 108 }));
     const r = apply(s, { type: 'harvest', x: 6, y: 6 });
     if (!r.ok) throw new Error(r.error);
     expect(r.state.silo.spudroot).toBe(2);
-    expect(siloUsed(r.state)).toBe(100);
+    expect(siloUsed(r.state)).toBe(110);
     expect(r.state.log[r.state.log.length - 1]).toMatch(/lost 2/i);
     expect(r.state.map.tiles[6 * s.map.w + 6]?.kind).toBe('cleared');
   });
@@ -44,7 +46,7 @@ describe('storage', () => {
   });
 
   it('buy beyond capacity fails', () => {
-    const s = withSilo({ ...newGame(1), cash: 100000 }, { glowgrain: 99 });
+    const s = withSilo({ ...newGame(1), cash: 100000 }, { glowgrain: 109 });
     const r = apply(s, { type: 'buy', good: 'fencePart', qty: 2 });
     expect(r).toEqual({ ok: false, error: 'Silo full' });
     expect(apply(s, { type: 'buy', good: 'fencePart', qty: 1 }).ok).toBe(true);

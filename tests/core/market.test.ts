@@ -81,7 +81,7 @@ describe('market', () => {
   });
 
   it('buy fails when the silo is full', () => {
-    const s = { ...newGame(1), cash: 100000, silo: { glowgrain: 100 } };
+    const s = { ...newGame(1), cash: 100000, silo: { glowgrain: 110 } };
     expect(apply(s, { type: 'buy', good: 'fencePart', qty: 1 })).toEqual({ ok: false, error: 'Silo full' });
   });
 
