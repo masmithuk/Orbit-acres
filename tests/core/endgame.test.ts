@@ -77,7 +77,7 @@ describe('game over blocks actions', () => {
     s = r1.state;
     expect(s.status).toBe('won');
     expect(apply(s, { type: 'buyTicket' })).toEqual({ ok: false, error: 'Game over' });
-    expect(apply(s, { type: 'buy', good: 'fencePart', qty: 1 })).toEqual({ ok: false, error: 'Game over' });
+    expect(apply(s, { type: 'buy', good: 'fencePart', qty: 1, supplier: 'orbital' })).toEqual({ ok: false, error: 'Game over' });
     const lost = { ...newGame(1), status: 'lost' as const };
     expect(apply(lost, { type: 'clear', x: 0, y: 0 })).toEqual({ ok: false, error: 'Game over' });
     expect(apply(lost, { type: 'panic', kind: 'flare' })).toEqual({ ok: false, error: 'Game over' });

@@ -4,6 +4,16 @@ export type StructureType = 'farmhouse' | 'silo' | 'fence' | 'turret' | 'drone';
 export type AlienType = 'grunt' | 'flyer' | 'raider';
 export type TechId = string; // ids defined in config.tech
 export type MarketId = 'local';
+export type SupplierId = 'kepler' | 'orbital' | 'core';
+
+export interface Order {
+  id: number;
+  good: GoodId;
+  qty: number;
+  supplier: SupplierId;
+  arrivesDay: number;
+  paid: number;
+}
 
 export interface CropPlot {
   id: CropId;
@@ -67,13 +77,16 @@ export interface BattleState {
 }
 
 export interface GameState {
-  version: 1;
+  version: 2;
   seed: number;
   rng: number;
   day: number;
   cash: number;
   map: GameMap;
   silo: Partial<Record<GoodId, number>>;
+  /** Bought goods still in transit; their qty counts against storage. */
+  orders: Order[];
+  nextOrderId: number;
   markets: Record<MarketId, MarketState>;
   tech: TechId[];
   nextWave: WaveSpec;
@@ -90,7 +103,7 @@ export type Action =
   | { type: 'build'; x: number; y: number; structure: StructureType }
   | { type: 'demolish'; x: number; y: number }
   | { type: 'repair'; x: number; y: number }
-  | { type: 'buy'; good: GoodId; qty: number }
+  | { type: 'buy'; good: GoodId; qty: number; supplier: SupplierId }
   | { type: 'sell'; good: GoodId; qty: number }
   | { type: 'research'; tech: TechId }
   | { type: 'buyTicket' }
@@ -102,5 +115,6 @@ export type GameEvent =
   | { kind: 'marketShock'; good: GoodId; mult: number; text: string }
   | { kind: 'waveWarning'; wave: WaveSpec }
   | { kind: 'waveArrived' }
+  | { kind: 'delivery'; good: GoodId; qty: number; supplier: SupplierId }
   | { kind: 'cropRotted'; x: number; y: number }
   | { kind: 'gameOver'; reason: 'farmhouse' | 'bankrupt' };

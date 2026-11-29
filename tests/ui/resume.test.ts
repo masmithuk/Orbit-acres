@@ -44,7 +44,7 @@ describe('bootState', () => {
     expect(r.state).toEqual(done);
   });
   it('corrupt or wrong version: new game with notice', () => {
-    for (const raw of ['not json', '{}', JSON.stringify({ ...newGame(1), version: 2 })]) {
+    for (const raw of ['not json', '{}', JSON.stringify({ ...newGame(1), version: 3 })]) {
       const r = bootState(raw, 11);
       expect(r.notice).toBe("Save couldn't be loaded, starting fresh");
       expect(r.state).toEqual(newGame(11));

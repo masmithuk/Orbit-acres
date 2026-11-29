@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { tick } from '../../src/core/tick';
 import { newGame } from '../../src/core/newGame';
 import { apply } from '../../src/core/apply';
 import { stepMarket, buyPrice, sellPrice } from '../../src/core/market';
@@ -82,12 +83,12 @@ describe('market', () => {
 
   it('buy fails when the silo is full', () => {
     const s = { ...newGame(1), cash: 100000, silo: { glowgrain: 110 } };
-    expect(apply(s, { type: 'buy', good: 'fencePart', qty: 1 })).toEqual({ ok: false, error: 'Silo full' });
+    expect(apply(s, { type: 'buy', good: 'fencePart', qty: 1, supplier: 'orbital' })).toEqual({ ok: false, error: 'Silo full' });
   });
 
   it('buy/sell reject inherited-property goods like "toString"', () => {
     const s = { ...newGame(1), cash: 1000 };
-    expect(apply(s, { type: 'buy', good: 'toString' as GoodId, qty: 1 }).ok).toBe(false);
+    expect(apply(s, { type: 'buy', good: 'toString' as GoodId, qty: 1, supplier: 'orbital' }).ok).toBe(false);
     expect(apply(s, { type: 'sell', good: 'constructor' as GoodId, qty: 1 }).ok).toBe(false);
   });
 
@@ -143,22 +144,23 @@ describe('market', () => {
     expect(seen).toBeGreaterThan(5);
   });
 
-  it('buy deducts qty*buyPrice and adds to silo', () => {
+  it('buy deducts the quoted total and reserves an order, silo unchanged', () => {
     const s = newGame(1);
     const price = buyPrice(s, 'fencePart');
-    const r = apply(s, { type: 'buy', good: 'fencePart', qty: 3 });
+    const r = apply(s, { type: 'buy', good: 'fencePart', qty: 3, supplier: 'orbital' });
     if (!r.ok) throw new Error(r.error);
     expect(r.state.cash).toBeCloseTo(s.cash - 3 * price, 10);
-    expect(r.state.silo.fencePart).toBe(3);
-    expect(s.silo.fencePart).toBeUndefined();
+    expect(r.state.silo.fencePart).toBeUndefined();
+    expect(r.state.orders).toHaveLength(1);
+    expect(r.state.orders[0]).toMatchObject({ good: 'fencePart', qty: 3, supplier: 'orbital' });
   });
 
   it('buy fails when cash is short, qty invalid, or good unknown', () => {
     const s = { ...newGame(1), cash: 5 };
-    expect(apply(s, { type: 'buy', good: 'turretKit', qty: 1 }).ok).toBe(false);
-    expect(apply(s, { type: 'buy', good: 'fencePart', qty: 0 }).ok).toBe(false);
-    expect(apply(s, { type: 'buy', good: 'fencePart', qty: 1.5 }).ok).toBe(false);
-    expect(apply(s, { type: 'buy', good: 'nope' as GoodId, qty: 1 }).ok).toBe(false);
+    expect(apply(s, { type: 'buy', good: 'turretKit', qty: 1, supplier: 'orbital' }).ok).toBe(false);
+    expect(apply(s, { type: 'buy', good: 'fencePart', qty: 0, supplier: 'orbital' }).ok).toBe(false);
+    expect(apply(s, { type: 'buy', good: 'fencePart', qty: 1.5, supplier: 'orbital' }).ok).toBe(false);
+    expect(apply(s, { type: 'buy', good: 'nope' as GoodId, qty: 1, supplier: 'orbital' }).ok).toBe(false);
   });
 
   it('sell fails if holding less than qty, succeeds otherwise', () => {
@@ -177,9 +179,10 @@ describe('market', () => {
     const p = s.markets.local.prices.glowgrain;
     expect(buyPrice(s, 'glowgrain')).toBeCloseTo(p * (1 + config.market.spread / 2), 10);
     expect(sellPrice(s, 'glowgrain')).toBeCloseTo(p * (1 - config.market.spread / 2), 10);
-    const bought = apply(s, { type: 'buy', good: 'fencePart', qty: 4 });
+    const bought = apply(s, { type: 'buy', good: 'fencePart', qty: 4, supplier: 'orbital' });
     if (!bought.ok) throw new Error(bought.error);
-    const sold = apply(bought.state, { type: 'sell', good: 'fencePart', qty: 4 });
+    const landed = tick(tick(tick(bought.state).state).state);
+    const sold = apply(landed.state, { type: 'sell', good: 'fencePart', qty: 4 });
     if (!sold.ok) throw new Error(sold.error);
     expect(sold.state.cash).toBeLessThan(s.cash);
   });
@@ -187,7 +190,7 @@ describe('market', () => {
   it.each(Object.keys(config.crops))('buy rejects crop good %s as not for sale and does not mutate', (crop) => {
     const s = newGame(1);
     const before = JSON.stringify(s);
-    expect(apply(s, { type: 'buy', good: crop as GoodId, qty: 1 })).toEqual({ ok: false, error: 'Not for sale' });
+    expect(apply(s, { type: 'buy', good: crop as GoodId, qty: 1, supplier: 'orbital' })).toEqual({ ok: false, error: 'Not for sale' });
     expect(JSON.stringify(s)).toBe(before);
   });
 });

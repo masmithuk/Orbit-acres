@@ -11,6 +11,8 @@ export function describeEvent(e: GameEvent): string {
       return e.text;
     case 'waveWarning':
       return describeWave(e.wave, config.waves.warnDays);
+    case 'delivery':
+      return `Delivery arrived: ${e.qty} × ${e.good} from ${config.suppliers.find((s) => s.id === e.supplier)?.name ?? e.supplier}.`;
     case 'waveArrived':
       return 'The aliens have arrived!';
     case 'cropRotted':

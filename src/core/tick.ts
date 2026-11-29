@@ -1,5 +1,6 @@
 import { checkBankrupt } from './endgame';
 import { startBattle } from './battle';
+import { deliverOrders } from './deliveries';
 import { growCrops } from './farm';
 import { stepMarket } from './market';
 import { spoil } from './storage';
@@ -10,13 +11,16 @@ import type { GameEvent, GameState } from './state';
 export const shouldStop = (events: GameEvent[]): boolean => events.some((e) => e.kind !== 'cropRotted');
 
 /**
- * One day: day+1 -> grow -> spoil -> market -> wave check (arrival starts the battle)
+ * One day: day+1 -> deliver orders -> grow -> spoil -> market -> wave check (arrival starts the battle)
  * -> bankrupt check (skipped when a battle just started). No-op during a battle or after game over.
  */
 export function tick(state: GameState): { state: GameState; events: GameEvent[] } {
   if (state.battle !== null || state.status !== 'playing') return { state, events: [] };
   const events: GameEvent[] = [];
   let s: GameState = { ...state, day: state.day + 1 };
+  const delivered = deliverOrders(s);
+  s = delivered.state;
+  events.push(...delivered.events);
   const grown = growCrops(s);
   s = spoil(grown.state);
   events.push(...grown.events);

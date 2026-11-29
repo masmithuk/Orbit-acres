@@ -4,6 +4,7 @@ import { apply } from '../../src/core/apply';
 import { config } from '../../src/core/config';
 import { tileAt, withTile } from '../../src/core/farm';
 import { siloCapacity } from '../../src/core/storage';
+import { tick } from '../../src/core/tick';
 import type { GameState } from '../../src/core/state';
 
 const damaged = (hp: number, kits = 2): GameState => {
@@ -57,16 +58,19 @@ describe('silo rebuild', () => {
   it('a turretKit can be bought with no silo, then rebuilds the silo end-to-end', () => {
     let s: GameState = withTile(newGame(1), 8, 7, { kind: 'cleared' });
     s = { ...s, cash: 1000, silo: {} };
-    const bought = apply(s, { type: 'buy', good: 'turretKit', qty: 1 });
+    const bought = apply(s, { type: 'buy', good: 'turretKit', qty: 1, supplier: 'orbital' });
     if (!bought.ok) throw new Error(bought.error);
-    expect(bought.state.silo.turretKit).toBe(1);
-    const built = apply(bought.state, { type: 'build', x: 8, y: 7, structure: 'silo' });
+    expect(bought.state.silo.turretKit).toBeUndefined();
+    let landed = bought.state;
+    for (let i = 0; i < 3; i++) landed = tick(landed).state;
+    expect(landed.silo.turretKit).toBe(1);
+    const built = apply(landed, { type: 'build', x: 8, y: 7, structure: 'silo' });
     if (!built.ok) throw new Error(built.error);
     expect(siloCapacity(built.state)).toBe(110);
   });
   it('buying beyond the house cap with no silo fails', () => {
     const s: GameState = { ...noSilo(0), cash: 100000, silo: {} };
-    expect(apply(s, { type: 'buy', good: 'fencePart', qty: 11 })).toEqual({ ok: false, error: 'Silo full' });
+    expect(apply(s, { type: 'buy', good: 'fencePart', qty: 11, supplier: 'orbital' })).toEqual({ ok: false, error: 'Silo full' });
   });
   it('rebuilds on a cleared tile for one turretKit', () => {
     const r = apply(noSilo(), { type: 'build', x: 8, y: 7, structure: 'silo' });

@@ -18,7 +18,7 @@ describe('save', () => {
   });
   it('an object without a version is version', () => expect(deserialize('{}')).toEqual({ error: 'version' }));
   it('wrong version is version', () => {
-    const s = { ...newGame(1), version: 2 };
+    const s = { ...newGame(1), version: 3 };
     expect(deserialize(JSON.stringify(s))).toEqual({ error: 'version' });
     const noVer = JSON.parse(serialize(newGame(1)));
     delete noVer.version;
@@ -80,13 +80,13 @@ describe('deserialize hardening', () => {
   });
   it('reports version before any other validation failure', () => {
     const d = base();
-    d.version = 2;
+    d.version = 3;
     expect(deserialize(JSON.stringify(d))).toEqual({ error: 'version' });
     d.cash = 'lots';
     delete d.silo;
     expect(deserialize(JSON.stringify(d))).toEqual({ error: 'version' });
-    expect(deserialize(JSON.stringify({ version: 2 }))).toEqual({ error: 'version' });
-    expect(deserialize(JSON.stringify({ version: 2, day: 1, map: { tiles: [] } }))).toEqual({ error: 'version' });
+    expect(deserialize(JSON.stringify({ version: 3 }))).toEqual({ error: 'version' });
+    expect(deserialize(JSON.stringify({ version: 3, day: 1, map: { tiles: [] } }))).toEqual({ error: 'version' });
   });
   it('rejects bad nextWave fields', () => {
     corrupt((d) => (d.nextWave = { index: 1, aliens: [] }));

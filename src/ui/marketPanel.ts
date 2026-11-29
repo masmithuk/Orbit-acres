@@ -95,7 +95,7 @@ export function createMarketPanel(): MarketPanel {
         h('div', { class: 'good-btns' },
           sellOnly ? null : btn(`Buy ${n} · ${money(n * buy)}`, { disabled: n > maxBuy, 'data-testid': `buy-${good}` }, () =>
             confirm(`Buy ${n} × ${name} for ${money(n * buy)}? Cash after: ${money(state.cash - n * buy)}`, () =>
-              trade({ type: 'buy', good, qty: n })), 'qty trade'),
+              trade({ type: 'buy', good, qty: n, supplier: 'orbital' })), 'qty trade'),
           btn(`Sell ${sellN || n} · ${money((sellN || n) * sell)}`, { disabled: held < 1, 'data-testid': `sell-${good}` }, () =>
             trade({ type: 'sell', good, qty: sellN }), 'qty trade'),
         ),

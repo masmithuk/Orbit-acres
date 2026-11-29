@@ -47,9 +47,9 @@ describe('storage', () => {
 
   it('buy beyond capacity fails', () => {
     const s = withSilo({ ...newGame(1), cash: 100000 }, { glowgrain: 109 });
-    const r = apply(s, { type: 'buy', good: 'fencePart', qty: 2 });
+    const r = apply(s, { type: 'buy', good: 'fencePart', qty: 2, supplier: 'orbital' });
     expect(r).toEqual({ ok: false, error: 'Silo full' });
-    expect(apply(s, { type: 'buy', good: 'fencePart', qty: 1 }).ok).toBe(true);
+    expect(apply(s, { type: 'buy', good: 'fencePart', qty: 1, supplier: 'orbital' }).ok).toBe(true);
   });
 
   it('10 days of spoil on 100 starberry gives the floored compounding', () => {

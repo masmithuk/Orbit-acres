@@ -3,13 +3,26 @@ import { addLog } from './farm';
 import { nextFloat, pick } from './rng';
 import { siloCapacity, siloUsed } from './storage';
 import { techModifiers } from './tech';
-import type { Action, GameEvent, GameState, GoodId, MarketId, Result } from './state';
+import type { Action, GameEvent, GameState, GoodId, MarketId, Result, SupplierId } from './state';
 
 const fail = (error: string): Result => ({ ok: false, error });
 const money = (n: number) => n.toFixed(2);
 
 export function buyPrice(state: GameState, good: GoodId, marketId: MarketId = 'local'): number {
   return state.markets[marketId].prices[good] * (1 + config.market.spread * techModifiers(state).spreadMult / 2);
+}
+
+/** Price, total and arrival day for ordering `qty` of `good` from `supplier`. Unrounded. */
+export function quote(
+  state: GameState,
+  good: GoodId,
+  qty: number,
+  supplier: SupplierId,
+): { unit: number; total: number; arrivesDay: number } {
+  const sup = config.suppliers.find((s) => s.id === supplier);
+  if (!sup) throw new Error(`Unknown supplier: ${supplier}`);
+  const unit = buyPrice(state, good) * sup.priceMult;
+  return { unit, total: unit * qty, arrivesDay: state.day + sup.days };
 }
 
 export function sellPrice(state: GameState, good: GoodId, marketId: MarketId = 'local'): number {
@@ -75,15 +88,18 @@ export function buy(state: GameState, a: Extract<Action, { type: 'buy' }>): Resu
   if (!Object.hasOwn(config.market.basePrices, a.good)) return fail('Unknown good');
   if (!validQty(a.qty)) return fail('Invalid quantity');
   if (Object.hasOwn(config.crops, a.good)) return fail('Not for sale');
-  const cost = a.qty * buyPrice(state, a.good);
+  const sup = config.suppliers.find((s) => s.id === a.supplier);
+  if (!sup) return fail('Unknown supplier');
+  const { total: cost, arrivesDay } = quote(state, a.good, a.qty, a.supplier);
   if (state.cash < cost) return fail('Not enough cash');
   if (siloUsed(state) + a.qty > siloCapacity(state)) return fail('Silo full');
   const next: GameState = {
     ...state,
     cash: state.cash - cost,
-    silo: { ...state.silo, [a.good]: (state.silo[a.good] ?? 0) + a.qty },
+    orders: [...state.orders, { id: state.nextOrderId, good: a.good, qty: a.qty, supplier: a.supplier, arrivesDay, paid: cost }],
+    nextOrderId: state.nextOrderId + 1,
   };
-  return { ok: true, state: addLog(next, `Bought ${a.qty} ${a.good} for ${money(cost)}.`) };
+  return { ok: true, state: addLog(next, `Ordered ${a.qty} ${a.good} from ${sup.name} for ${money(cost)}; arrives day ${arrivesDay}.`) };
 }
 
 export function sell(state: GameState, a: Extract<Action, { type: 'sell' }>): Result {

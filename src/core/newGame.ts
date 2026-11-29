@@ -17,13 +17,15 @@ export function newGame(seed: number): GameState {
   tiles[fh.y * w + fh.x] = { kind: 'structure', structure: { type: 'farmhouse', hp: config.structures.farmhouse.hp } };
   tiles[silo.y * w + silo.x] = { kind: 'structure', structure: { type: 'silo', hp: config.structures.silo.hp } };
   const state: GameState = {
-    version: 1,
+    version: 2,
     seed,
     rng: seed >>> 0,
     day: 1,
     cash: config.startCash,
     map: { w, h, tiles },
     silo: { ...config.startSeeds, ...config.startGoods },
+    orders: [],
+    nextOrderId: 1,
     markets: { local: { prices: { ...config.market.basePrices }, shocks: [] } },
     tech: [],
     nextWave: { index: 1, day: config.waves.firstDay, aliens: [] },

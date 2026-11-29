@@ -1,4 +1,4 @@
-import type { AlienType, CropId, GoodId, StructureType } from './state';
+import type { AlienType, CropId, GoodId, StructureType, SupplierId } from './state';
 
 export interface CropConfig {
   seedCost: number;
@@ -159,6 +159,12 @@ export const config = {
     /** Temporary turret (config.structures.turret stats) at the farmhouse for `steps` steps. */
     neighbour: { cost: 60, steps: 20 },
   },
+  /** Delivery suppliers: arrival delay in days and price multiplier on the local buy price. */
+  suppliers: [
+    { id: 'kepler', name: 'Kepler Depot', days: 1, priceMult: 1.2 },
+    { id: 'orbital', name: 'Orbital Exchange', days: 3, priceMult: 1 },
+    { id: 'core', name: 'Core Worlds', days: 6, priceMult: 0.8 },
+  ] as { id: SupplierId; name: string; days: number; priceMult: number }[],
   /** Fraction of the part's base price refunded in cash on demolish. */
   demolishRefund: 0.5,
   market: {

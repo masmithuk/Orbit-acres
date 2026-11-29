@@ -187,9 +187,9 @@ describe('determinism', () => {
       const [x, y] = cells[n % cells.length]!;
       a({ type: 'plant', x, y, crop: n % 3 === 0 ? 'glowgrain' : 'spudroot' });
       a({ type: 'harvest', x, y });
-      a({ type: 'buy', good: 'seed:spudroot', qty: 2 });
+      a({ type: 'buy', good: 'seed:spudroot', qty: 2, supplier: 'orbital' });
       a({ type: 'sell', good: 'spudroot', qty: 1 });
-      a({ type: 'buy', good: 'fencePart', qty: 1 });
+      a({ type: 'buy', good: 'fencePart', qty: 1, supplier: 'orbital' });
       a({ type: 'clear', x: 5, y: 5 + (n % 3) });
       if (n % 4 === 0) {
         const ff = fastForward(s, 10);

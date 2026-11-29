@@ -30,8 +30,8 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   await expect(seedRow.locator('.good-name')).toHaveText(/×4/);
   await page.getByTestId('buy-seed:spudroot').click();
   await page.getByTestId('confirm-buy').click();
-  await expect(seedRow.locator('.good-name')).toHaveText(/×5/);
-  await expect(page.getByTestId('amt-seed:spudroot')).toHaveText('1');
+  // Orders now arrive after the supplier's delay (3 days); until then the silo is unchanged.
+  await expect(seedRow.locator('.good-name')).toHaveText(/×4/);
 
   // Plant it.
   await tile.click();
@@ -40,6 +40,7 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
 
   // Fast-forward until ready, then harvest.
   await fastForwardUntil(page, () => tile.evaluate((el) => el.classList.contains('ready')));
+  await expect(seedRow.locator('.good-name')).toHaveText(/×4/); // 3 left after planting + the delivered seed
   await tile.click();
   await page.getByTestId('tile-panel').getByRole('button', { name: 'Harvest' }).click();
 
