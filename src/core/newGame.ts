@@ -1,5 +1,6 @@
 import { config } from './config';
 import type { GameState, Tile } from './state';
+import { waveAliens } from './waves';
 
 export function newGame(seed: number): GameState {
   const { w, h } = config.map;
@@ -15,7 +16,7 @@ export function newGame(seed: number): GameState {
   const silo = config.silo;
   tiles[fh.y * w + fh.x] = { kind: 'structure', structure: { type: 'farmhouse', hp: config.structures.farmhouse.hp } };
   tiles[silo.y * w + silo.x] = { kind: 'structure', structure: { type: 'silo', hp: config.structures.silo.hp } };
-  return {
+  const state: GameState = {
     version: 1,
     seed,
     rng: seed >>> 0,
@@ -25,10 +26,10 @@ export function newGame(seed: number): GameState {
     silo: { ...config.startSeeds },
     markets: { local: { prices: { ...config.market.basePrices }, shocks: [] } },
     tech: [],
-    // Task 6 replaces.
-    nextWave: { day: config.firstWaveDay, aliens: [] },
+    nextWave: { index: 1, day: config.waves.firstDay, aliens: [] },
     battle: null,
     status: 'playing',
     log: [],
   };
+  return { ...state, nextWave: { ...state.nextWave, aliens: waveAliens(state, 1) } };
 }

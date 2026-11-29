@@ -49,7 +49,21 @@ export const config = {
   startSeeds: { 'seed:spudroot': 4 } as const,
   clearCost: 20,
   rotAfterDays: 4,
-  firstWaveDay: 6,
+  waves: {
+    firstDay: 6,
+    startInterval: 6,
+    minInterval: 3,
+    /** Interval shrinks by 1 every this many waves. */
+    shrinkEvery: 3,
+    warnDays: 3,
+    baseCount: 3,
+    perWave: 1,
+    attractionPerExtra: 10,
+    flyerFromWave: 3,
+    flyerDivisor: 4,
+    raiderFromWave: 4,
+    raiderDivisor: 5,
+  },
   crops: cropsConfig,
   structures: {
     farmhouse: { hp: 100 },

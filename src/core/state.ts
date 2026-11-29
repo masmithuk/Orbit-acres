@@ -31,6 +31,8 @@ export interface MarketState {
   shocks: { good: GoodId; mult: number; daysLeft: number }[];
 }
 export interface WaveSpec {
+  /** 1-based wave number. */
+  index: number;
   day: number;
   aliens: { type: AlienType; count: number }[];
 }
