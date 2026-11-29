@@ -1,6 +1,10 @@
-# Space Farm — Design
+# Orbit Acres — Design
 
 Date: 2026-11-29 · Status: draft for approval
+
+## Name
+
+Orbit Acres (domain: orbit-acres, confirmed available by the player 2026-11-29).
 
 ## Intent
 
