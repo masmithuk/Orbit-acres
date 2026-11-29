@@ -26,8 +26,8 @@ describe('market', () => {
     expect(base.repairKit).toBe(15);
   });
 
-  it('1000 steps stay within [0.2x, 3x] base with mean within 25% of base', () => {
-    let s = newGame(7);
+  it.each([7, 8, 9, 10, 11])('seed %i: 1000 steps stay within [0.2x, 3x] base, mean within 25%', (seed) => {
+    let s = newGame(seed);
     const sums = new Map<GoodId, number>();
     for (let i = 0; i < 1000; i++) {
       s = step(s);
@@ -42,6 +42,53 @@ describe('market', () => {
       const mean = (sums.get(g) ?? 0) / 1000;
       expect(Math.abs(mean - base[g]) / base[g]).toBeLessThan(0.25);
     }
+  });
+
+  it('final price is clamped to [0.2x, 3x] even under an extreme shock', () => {
+    const s = newGame(2);
+    const high = { ...s, markets: { local: { ...s.markets.local, prices: { ...s.markets.local.prices, spudroot: base.spudroot * 2.9 } } } };
+    const orig = config.market.shocks;
+    const chance = config.market.shockChancePerDay;
+    (config.market as { shockChancePerDay: number }).shockChancePerDay = 1;
+    (config.market as { shocks: typeof orig }).shocks = [{ good: 'spudroot', mult: 5, days: 3, text: 'x' }];
+    try {
+      for (let i = 0; i < 20; i++) {
+        const p = stepMarket({ ...high, rng: i + 1 }).state.markets.local.prices.spudroot;
+        expect(p).toBeLessThanOrEqual(3 * base.spudroot);
+        expect(p).toBeGreaterThanOrEqual(0.2 * base.spudroot);
+      }
+    } finally {
+      (config.market as { shockChancePerDay: number }).shockChancePerDay = chance;
+      (config.market as { shocks: typeof orig }).shocks = orig;
+    }
+  });
+
+  it('a new shock on the same good replaces, not stacks, the live one', () => {
+    const s = newGame(4);
+    const live = { ...s, markets: { local: { ...s.markets.local, shocks: [{ good: 'spudroot' as GoodId, mult: 2, daysLeft: 3 }] } } };
+    const orig = config.market.shocks;
+    const chance = config.market.shockChancePerDay;
+    (config.market as { shockChancePerDay: number }).shockChancePerDay = 1;
+    (config.market as { shocks: typeof orig }).shocks = [{ good: 'spudroot', mult: 0.6, days: 3, text: 'x' }];
+    try {
+      const r = stepMarket(live);
+      expect(r.state.markets.local.shocks).toEqual([{ good: 'spudroot', mult: 0.6, daysLeft: 3 }]);
+      expect(r.events).toHaveLength(1);
+    } finally {
+      (config.market as { shockChancePerDay: number }).shockChancePerDay = chance;
+      (config.market as { shocks: typeof orig }).shocks = orig;
+    }
+  });
+
+  it('buy fails when the silo is full', () => {
+    const s = { ...newGame(1), cash: 100000, silo: { glowgrain: 100 } };
+    expect(apply(s, { type: 'buy', good: 'fencePart', qty: 1 })).toEqual({ ok: false, error: 'Silo full' });
+  });
+
+  it('buy/sell reject inherited-property goods like "toString"', () => {
+    const s = { ...newGame(1), cash: 1000 };
+    expect(apply(s, { type: 'buy', good: 'toString' as GoodId, qty: 1 }).ok).toBe(false);
+    expect(apply(s, { type: 'sell', good: 'constructor' as GoodId, qty: 1 }).ok).toBe(false);
   });
 
   it('same seed gives the same price path and rng', () => {

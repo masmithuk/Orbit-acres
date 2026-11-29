@@ -1,20 +1,11 @@
 import { config } from './config';
 import { addLog } from './farm';
 import { nextFloat, pick } from './rng';
+import { siloCapacity, siloUsed } from './storage';
 import type { Action, GameEvent, GameState, GoodId, MarketId, Result } from './state';
 
 const fail = (error: string): Result => ({ ok: false, error });
 const money = (n: number) => n.toFixed(2);
-
-/** Silo capacity. Infinite until Task 4 adds the real limit. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function siloCapacity(_state: GameState): number {
-  return Infinity;
-}
-
-function totalStored(state: GameState): number {
-  return Object.values(state.silo).reduce<number>((sum, n) => sum + (n ?? 0), 0);
-}
 
 export function buyPrice(state: GameState, good: GoodId, marketId: MarketId = 'local'): number {
   return state.markets[marketId].prices[good] * (1 + config.market.spread / 2);
@@ -63,6 +54,7 @@ export function stepMarket(state: GameState): { state: GameState; events: GameEv
     p += m.meanRevert * (base - p) + m.volatility * base * (v * 2 - 1);
     p = Math.max(p, m.minPriceFrac * base);
     for (const s of live) if (s.good === good) p *= s.mult;
+    p = Math.min(Math.max(p, m.minPriceFrac * base), m.maxPriceFrac * base);
     prices[good] = p;
   }
 
@@ -79,11 +71,11 @@ function validQty(qty: number): boolean {
 }
 
 export function buy(state: GameState, a: Extract<Action, { type: 'buy' }>): Result {
-  if (!(a.good in config.market.basePrices)) return fail('Unknown good');
+  if (!Object.hasOwn(config.market.basePrices, a.good)) return fail('Unknown good');
   if (!validQty(a.qty)) return fail('Invalid quantity');
   const cost = a.qty * buyPrice(state, a.good);
   if (state.cash < cost) return fail('Not enough cash');
-  if (totalStored(state) + a.qty > siloCapacity(state)) return fail('Silo full');
+  if (siloUsed(state) + a.qty > siloCapacity(state)) return fail('Silo full');
   const next: GameState = {
     ...state,
     cash: state.cash - cost,
@@ -93,7 +85,7 @@ export function buy(state: GameState, a: Extract<Action, { type: 'buy' }>): Resu
 }
 
 export function sell(state: GameState, a: Extract<Action, { type: 'sell' }>): Result {
-  if (!(a.good in config.market.basePrices)) return fail('Unknown good');
+  if (!Object.hasOwn(config.market.basePrices, a.good)) return fail('Unknown good');
   if (!validQty(a.qty)) return fail('Invalid quantity');
   const have = state.silo[a.good] ?? 0;
   if (have < a.qty) return fail('Not enough stock');

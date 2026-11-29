@@ -1,0 +1,74 @@
+import { describe, it, expect } from 'vitest';
+import { newGame } from '../../src/core/newGame';
+import { apply } from '../../src/core/apply';
+import { siloUsed, siloCapacity, spoil } from '../../src/core/storage';
+import type { GameState } from '../../src/core/state';
+
+function withSilo(s: GameState, silo: GameState['silo']): GameState {
+  return { ...s, silo };
+}
+
+function readyPlot(s: GameState): GameState {
+  const tiles = s.map.tiles.slice();
+  tiles[6 * s.map.w + 6] = { kind: 'plot', crop: { id: 'spudroot', growth: 3, ready: true, daysReady: 0 } };
+  return { ...s, map: { ...s.map, tiles } };
+}
+
+describe('storage', () => {
+  it('capacity is 100, +100 with biggerSilo', () => {
+    const s = newGame(1);
+    expect(siloCapacity(s)).toBe(100);
+    expect(siloCapacity({ ...s, tech: ['biggerSilo'] })).toBe(200);
+  });
+
+  it('siloUsed sums all stored units', () => {
+    const s = withSilo(newGame(1), { spudroot: 5, 'seed:spudroot': 4, fencePart: 3 });
+    expect(siloUsed(s)).toBe(12);
+  });
+
+  it('harvest beyond capacity stores only what fits and logs the loss', () => {
+    const s = readyPlot(withSilo(newGame(1), { glowgrain: 98 }));
+    const r = apply(s, { type: 'harvest', x: 6, y: 6 });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.silo.spudroot).toBe(2);
+    expect(siloUsed(r.state)).toBe(100);
+    expect(r.state.log[r.state.log.length - 1]).toMatch(/lost 2/i);
+    expect(r.state.map.tiles[6 * s.map.w + 6]?.kind).toBe('cleared');
+  });
+
+  it('harvest that fits logs no loss', () => {
+    const r = apply(readyPlot(newGame(1)), { type: 'harvest', x: 6, y: 6 });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.silo.spudroot).toBe(4);
+    expect(r.state.log).toEqual([]);
+  });
+
+  it('buy beyond capacity fails', () => {
+    const s = withSilo({ ...newGame(1), cash: 100000 }, { glowgrain: 99 });
+    const r = apply(s, { type: 'buy', good: 'fencePart', qty: 2 });
+    expect(r).toEqual({ ok: false, error: 'Silo full' });
+    expect(apply(s, { type: 'buy', good: 'fencePart', qty: 1 }).ok).toBe(true);
+  });
+
+  it('10 days of spoil on 100 starberry gives the floored compounding', () => {
+    let s = withSilo(newGame(1), { starberry: 100 });
+    let expected = 100;
+    for (let i = 0; i < 10; i++) {
+      s = spoil(s);
+      expected = Math.floor(expected * 0.95);
+    }
+    expect(s.silo.starberry).toBe(expected);
+    expect(expected).toBe(57);
+  });
+
+  it('seeds and parts do not spoil; input not mutated', () => {
+    const s = withSilo(newGame(1), { 'seed:starberry': 50, fencePart: 20, turretKit: 3, spudroot: 100 });
+    const copy = structuredClone(s);
+    const n = spoil(s);
+    expect(s).toEqual(copy);
+    expect(n.silo['seed:starberry']).toBe(50);
+    expect(n.silo.fencePart).toBe(20);
+    expect(n.silo.turretKit).toBe(3);
+    expect(n.silo.spudroot).toBe(98);
+  });
+});

@@ -1,4 +1,5 @@
 import { config } from './config';
+import { siloCapacity, siloUsed } from './storage';
 import type { Action, CropId, GameEvent, GameMap, GameState, Result, Tile } from './state';
 
 export function tileAt(map: GameMap, x: number, y: number): Tile | undefined {
@@ -55,13 +56,16 @@ export function harvest(state: GameState, a: Extract<Action, { type: 'harvest' }
   if (t.kind !== 'plot' || !t.crop) return fail('Nothing planted');
   if (!t.crop.ready) return fail('Not ready');
   const id: CropId = t.crop.id;
-  const qty = config.crops[id].yield;
-  const next = withTile(
-    { ...state, silo: { ...state.silo, [id]: (state.silo[id] ?? 0) + qty } },
+  const yielded = config.crops[id].yield;
+  const stored = Math.max(0, Math.min(yielded, siloCapacity(state) - siloUsed(state)));
+  const lost = yielded - stored;
+  let next = withTile(
+    { ...state, silo: { ...state.silo, [id]: (state.silo[id] ?? 0) + stored } },
     a.x,
     a.y,
     { kind: 'cleared' },
   );
+  if (lost > 0) next = addLog(next, `Silo full: lost ${lost} ${id}.`);
   return { ok: true, state: next };
 }
 

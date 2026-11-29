@@ -35,6 +35,8 @@ export const config = {
   startArea: { x0: 6, y0: 6, x1: 9, y1: 9 },
   farmhouse: { x: 7, y: 7 },
   silo: { x: 8, y: 7 },
+  /** Silo storage: base capacity and bonus per `biggerSilo` tech (Task 8 routes via techModifiers). */
+  siloStorage: { base: 100, biggerSiloBonus: 100 },
   startCash: 500,
   startSeeds: { 'seed:spudroot': 4 } as const,
   clearCost: 20,
@@ -48,6 +50,8 @@ export const config = {
     shockChancePerDay: 0.1,
     /** Floor for the underlying price, as a fraction of base. */
     minPriceFrac: 0.2,
+    /** Ceiling for the final (shock-adjusted) price, as a multiple of base. */
+    maxPriceFrac: 3,
     basePrices: {
       spudroot: cropBase('spudroot'),
       glowgrain: cropBase('glowgrain'),
