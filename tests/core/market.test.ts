@@ -187,10 +187,14 @@ describe('market', () => {
     expect(sold.state.cash).toBeLessThan(s.cash);
   });
 
-  it.each(Object.keys(config.crops))('buy rejects crop good %s as not for sale and does not mutate', (crop) => {
+  it.each(Object.keys(config.crops))('crop good %s is buyable through a supplier and arrives as stock', (crop) => {
     const s = newGame(1);
-    const before = JSON.stringify(s);
-    expect(apply(s, { type: 'buy', good: crop as GoodId, qty: 1, supplier: 'orbital' })).toEqual({ ok: false, error: 'Not for sale' });
-    expect(JSON.stringify(s)).toBe(before);
+    const r = apply(s, { type: 'buy', good: crop as GoodId, qty: 2, supplier: 'orbital' });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.orders.at(-1)).toMatchObject({ good: crop, qty: 2, supplier: 'orbital' });
+    expect(r.state.cash).toBeLessThan(s.cash);
+    const landed = tick(tick(tick(r.state).state).state).state;
+    expect(landed.orders).toEqual([]);
+    expect(landed.silo[crop as GoodId]).toBeGreaterThan(0); // delivered (crops may spoil a little on landing)
   });
 });

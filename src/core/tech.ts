@@ -1,5 +1,5 @@
 import { config } from './config';
-import type { Action, GameState, Result, TechId } from './state';
+import type { Action, GameState, GoodId, Result, TechId } from './state';
 
 export interface TechModifiers {
   yieldBonus: number;
@@ -14,6 +14,15 @@ export interface TechModifiers {
   drones: boolean;
   voidmelon: boolean;
 }
+
+/**
+ * Goods whose use is gated by a tech modifier (the single mapping): which modifier unlocks them,
+ * the research name to show, and the verb for what the good is used for.
+ */
+export const TECH_GATED_GOODS: Partial<Record<GoodId, { mod: 'drones' | 'voidmelon'; research: string; verb: string }>> = {
+  'seed:voidmelon': { mod: 'voidmelon', research: 'Exotic crops', verb: 'plant' },
+  droneKit: { mod: 'drones', research: 'Drones', verb: 'build' },
+};
 
 export const hasTech = (state: GameState, id: TechId): boolean => state.tech.includes(id);
 

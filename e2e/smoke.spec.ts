@@ -65,7 +65,7 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
 
   // Sell the harvest.
   const cropRow = page.locator('.good', { hasText: /Spudroot ×/ }).filter({ hasNotText: 'seed' });
-  await expect(cropRow.getByRole('button', { name: /^Buy / })).toHaveCount(0); // produce is sell-only
+  await expect(cropRow.getByRole('button', { name: /^Buy / })).toHaveCount(1); // produce is buyable too
   const cashPreSell = await cashNow(page);
   await cropRow.getByRole('button', { name: /^Sell / }).click(); // sells immediately, no confirm
   expect(await cashNow(page)).toBeGreaterThan(cashPreSell);
@@ -245,6 +245,20 @@ test('market search/sort and tech filter/sort; search keeps focus across a tick'
   await expect(page.locator('.tech-body .tech:not(.ticket)').first()).toContainText(/Better Seeds/);
   await page.getByTestId('tech-search').fill('zzzz');
   await expect(page.getByTestId('tech-empty')).toContainText('No tech matches');
+  await expect(page.getByTestId('tech-ticket')).toHaveCount(0); // search does not match the ticket
   await page.getByTestId('tech-clear-filters').click();
   await expect(page.getByTestId('tech-ticket')).toBeVisible();
+});
+
+test('buy a harvested crop: trade-only warning in the confirm dialog, order goes in transit', async ({ page }) => {
+  await page.goto('/?seed=42');
+  await page.getByTestId('new-run').click();
+  await expect(page.getByTestId('hud-day')).toHaveText('Day 1');
+  await expect(page.getByTestId('warn-spudroot')).toContainText('Trade only');
+  await page.getByTestId('buy-spudroot').click();
+  await expect(page.getByTestId('confirm-dialog')).toContainText(/^Buy 1 × .*Spudroot from /);
+  await expect(page.getByTestId('confirm-warning')).toContainText("Harvested crop: can't be planted. Buy 🌱 Spudroot seed to plant — this is for trading.");
+  await page.getByTestId('confirm-buy').click();
+  await expect(page.getByTestId('hud-transit')).toHaveText('📦 1 arriving');
+  await expect(page.getByTestId('transit-row')).toContainText(/1 × .*Spudroot · .* · arrives day \d+/);
 });

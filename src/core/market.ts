@@ -92,7 +92,6 @@ function validQty(qty: number): boolean {
 export function buy(state: GameState, a: Extract<Action, { type: 'buy' }>): Result {
   if (!Object.hasOwn(config.market.basePrices, a.good)) return fail('Unknown good');
   if (!validQty(a.qty)) return fail('Invalid quantity');
-  if (Object.hasOwn(config.crops, a.good)) return fail('Not for sale');
   const sup = findSupplier(a.supplier);
   if (!sup) return fail('Unknown supplier');
   const { total: cost, arrivesDay } = quote(state, a.good, a.qty, a.supplier);

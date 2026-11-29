@@ -2,6 +2,7 @@ import { config } from '../core/config';
 import { buyPrice, findSupplier, forecastTrend, quote, sellPrice } from '../core/market';
 import { siloCapacity, siloUsed } from '../core/storage';
 import { techModifiers } from '../core/tech';
+import { buyWarnings, needsResearch, tradeOnly } from './buyWarnings';
 import { h } from './dom';
 import { goodLabel } from './labels';
 import {
@@ -14,11 +15,11 @@ import type { Action, GameState, GoodId, SupplierId } from '../core/state';
 
 const GOODS = Object.keys(config.market.basePrices) as GoodId[];
 const isCrop = (g: GoodId) => Object.hasOwn(config.crops, g);
-/** Market sections; crops are sell-only produce, everything else is buyable. */
-const SECTIONS: { title: string; sellOnly: boolean; goods: GoodId[] }[] = [
-  { title: 'Seeds', sellOnly: false, goods: GOODS.filter((g) => g.startsWith('seed:')) },
-  { title: 'Parts', sellOnly: false, goods: GOODS.filter((g) => !g.startsWith('seed:') && !isCrop(g)) },
-  { title: 'Produce (sell)', sellOnly: true, goods: GOODS.filter(isCrop) },
+/** Market sections; every good can be bought and sold. */
+const SECTIONS: { title: string; goods: GoodId[] }[] = [
+  { title: 'Seeds', goods: GOODS.filter((g) => g.startsWith('seed:')) },
+  { title: 'Parts', goods: GOODS.filter((g) => !g.startsWith('seed:') && !isCrop(g)) },
+  { title: 'Produce', goods: GOODS.filter(isCrop) },
 ];
 const CHIP_LABELS: [GoodChip, string][] = [
   ['all', 'All'], ['seeds', 'Seeds'], ['parts', 'Parts'], ['produce', 'Produce'], ['held', 'Held'], ['affordable', 'Affordable'],
@@ -35,7 +36,7 @@ export interface MarketPanel {
     state: GameState,
     dispatch: (a: Action) => boolean,
     prevPrices: Record<string, number>,
-    confirm: (message: string, onConfirm: () => void) => void,
+    confirm: (message: string, onConfirm: () => void, warnings?: string[]) => void,
   ): void;
 }
 
@@ -76,7 +77,7 @@ interface Ctx {
   state: GameState;
   dispatch: (a: Action) => boolean;
   prev: Record<string, number>;
-  confirm: (message: string, onConfirm: () => void) => void;
+  confirm: (message: string, onConfirm: () => void, warnings?: string[]) => void;
 }
 
 /** Market tab; the previous day's prices (for the % change) are tracked by the app. */
@@ -123,7 +124,7 @@ export function createMarketPanel(): MarketPanel {
     const btn = (label: string, attrs: Record<string, string | boolean>, onClick: () => void, cls = 'qty') =>
       h('button', { class: cls, ...attrs, onClick }, label);
 
-    const row = (good: GoodId, sellOnly: boolean) => {
+    const row = (good: GoodId) => {
       const buy = buyPrice(state, good);
       const sell = sellPrice(state, good);
       const prev = prevPrices[good];
@@ -132,10 +133,10 @@ export function createMarketPanel(): MarketPanel {
       const name = goodLabel(good);
       const held = () => cur.state.silo[good] ?? 0;
       const sup = () => suppliers.get(good) ?? DEFAULT_SUPPLIER;
-      /** Upper clamp for typing/stepping: what can be bought, or what is held for produce (0 = unbounded). */
-      const clampMax = () => (sellOnly ? held() : maxBuyQty(cur.state, good, sup()));
+      /** Upper clamp for typing/stepping: what can be bought (0 = unbounded). */
+      const clampMax = () => maxBuyQty(cur.state, good, sup());
       /** Value the Max button sets. */
-      const maxN = () => (sellOnly ? Math.max(1, held()) : maxAmount(cur.state, good, sup()));
+      const maxN = () => maxAmount(cur.state, good, sup());
       const input = h('input', {
         class: 'amt-input', type: 'number', inputmode: 'numeric', min: 1, step: 1,
         value: String(Math.max(1, amounts.get(good) ?? 1)),
@@ -143,13 +144,14 @@ export function createMarketPanel(): MarketPanel {
       });
       /** Clamped amount from the input's current text. */
       const read = () => parseAmount(input.value, clampMax());
-      const buyBtn = sellOnly ? null : h('button', { class: 'qty trade', 'data-testid': `buy-${good}`, onClick: () => {
+      const buyBtn = h('button', { class: 'qty trade', 'data-testid': `buy-${good}`, onClick: () => {
         const n = read();
         const { state: st, confirm, dispatch } = cur;
         const q = quote(st, good, n, sup());
         confirm(
           `Buy ${n} × ${name} from ${findSupplier(sup())!.name} for ${money(q.total)} — arrives day ${q.arrivesDay} (in ${q.arrivesDay - st.day} ${q.arrivesDay - st.day === 1 ? 'day' : 'days'}). Cash after: ${money(st.cash - q.total)}`,
-          () => { amounts.delete(good); dispatch({ type: 'buy', good, qty: n, supplier: sup() }); });
+          () => { amounts.delete(good); dispatch({ type: 'buy', good, qty: n, supplier: sup() }); },
+          buyWarnings(st, good));
       } });
       const sellBtn = h('button', { class: 'qty trade', 'data-testid': `sell-${good}`, onClick: () => {
         const sellN = Math.min(read(), held());
@@ -157,18 +159,16 @@ export function createMarketPanel(): MarketPanel {
         if (ok) amounts.delete(good);
       } });
       const nameEl = h('span', { class: 'good-name' });
-      const reasonEl = sellOnly ? null : h('span', { class: 'reason', 'data-testid': `reason-${good}`, role: 'status' });
+      const reasonEl = h('span', { class: 'reason', 'data-testid': `reason-${good}`, role: 'status' });
       const sync = () => {
         const { state: st } = cur;
         const n = read();
         const sellN = Math.min(n, held());
         nameEl.textContent = `${name} ×${held()}`;
-        if (buyBtn) {
-          const reason = buyBlockedReason(st, good, sup());
-          buyBtn.textContent = `Buy ${n} · ${money(quote(st, good, n, sup()).total)}`;
-          buyBtn.toggleAttribute('disabled', reason !== null);
-          if (reasonEl) reasonEl.textContent = reason ?? '';
-        }
+        const reason = buyBlockedReason(st, good, sup());
+        buyBtn.textContent = `Buy ${n} · ${money(quote(st, good, n, sup()).total)}`;
+        buyBtn.toggleAttribute('disabled', reason !== null);
+        reasonEl.textContent = reason ?? '';
         sellBtn.textContent = `Sell ${sellN || n} · ${money((sellN || n) * sellPrice(st, good))}`;
         sellBtn.toggleAttribute('disabled', held() < 1);
       };
@@ -183,15 +183,20 @@ export function createMarketPanel(): MarketPanel {
         btn(label, { 'aria-label': `${d > 0 ? 'Add' : 'Subtract'} ${Math.abs(d)} ${name}`, 'data-testid': `step-${good}-${d}` },
           () => setN(stepAmount(read(), d, clampMax())));
       const chg = h('span', { class: `chg ${arrow === '↑' ? 'up' : arrow === '↓' ? 'down' : ''}` }, `${arrow} ${Math.abs(pct).toFixed(1)}%`);
+      const warnTag = tradeOnly(good) || needsResearch(state, good)
+        ? h('span', { class: 'warn-tag', 'data-testid': `warn-${good}`, title: buyWarnings(state, good).join(' ') },
+            tradeOnly(good) ? '⚠ Trade only' : '⚠ Needs research')
+        : null;
       const r = h('div', { class: 'good' },
         h('div', { class: 'good-head' },
           nameEl,
-          sellOnly ? null : h('span', null, `Buy ${buy.toFixed(1)}`),
+          warnTag,
+          h('span', null, `Buy ${buy.toFixed(1)}`),
           h('span', null, `Sell ${sell.toFixed(1)}`),
           chg,
           forecast ? h('span', { class: 'fc', title: 'Next-day trend' }, TREND[forecastTrend(state, good)]) : null,
         ),
-        sellOnly ? null : h('div', { class: 'chips', role: 'group', 'aria-label': 'Supplier' },
+        h('div', { class: 'chips', role: 'group', 'aria-label': 'Supplier' },
           ...supplierChips(state, good).map((c) =>
             h('button', {
               class: `chip${c.id === sup() ? ' on' : ''}`,
@@ -223,7 +228,7 @@ export function createMarketPanel(): MarketPanel {
       return {
         good: g, name: goodLabel(g), section: sectionOf(g),
         pct: prev ? ((prices[g] - prev) / prev) * 100 : 0,
-        maxBuy: isCrop(g) ? 0 : maxBuyQty(state, g, suppliers.get(g) ?? DEFAULT_SUPPLIER),
+        maxBuy: maxBuyQty(state, g, suppliers.get(g) ?? DEFAULT_SUPPLIER),
       };
     });
     const shown = filterGoods(state, all, query);
@@ -234,12 +239,12 @@ export function createMarketPanel(): MarketPanel {
         h('p', null, 'No goods match'),
         h('button', { 'data-testid': 'market-clear-filters', onClick: () => { search.value = ''; setQuery({ ...DEFAULT_MARKET_QUERY }); } }, 'Clear filters')));
     } else if (flat) {
-      content.push(...sortGoods(state, shown, query).map((r) => row(r.good, isCrop(r.good))));
+      content.push(...sortGoods(state, shown, query).map((r) => row(r.good)));
     } else {
       for (const sec of SECTIONS) {
         const rowsIn = shown.filter((r) => sec.goods.includes(r.good));
         if (!rowsIn.length) continue;
-        content.push(h('h3', { 'data-testid': `section-${sec.title.split(' ')[0]!.toLowerCase()}` }, sec.title), ...rowsIn.map((r) => row(r.good, sec.sellOnly)));
+        content.push(h('h3', { 'data-testid': `section-${sec.title.split(' ')[0]!.toLowerCase()}` }, sec.title), ...rowsIn.map((r) => row(r.good)));
       }
     }
     body.replaceChildren(
@@ -269,6 +274,8 @@ export function createMarketPanel(): MarketPanel {
           input.focus();
           try { if (sel[0] !== null && sel[1] !== null) input.setSelectionRange(sel[0], sel[1]); } catch { /* number inputs may refuse */ }
           syncs.get(good)?.();
+        } else {
+          search.focus(); // a filter hid the focused row: keep focus in the list rather than dropping it silently
         }
       }
     },

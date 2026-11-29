@@ -3,7 +3,7 @@ import { newGame } from '../../src/core/newGame';
 import { config } from '../../src/core/config';
 import {
   DEFAULT_MARKET_QUERY, DEFAULT_TECH_QUERY, filterGoods, filterTech, sanitizeMarketQuery, sanitizeTechQuery,
-  sortGoods, sortTech, techRows, techStatus, type GoodRow, type MarketQuery, type TechQuery,
+  sortGoods, sortTech, showTicket, techRows, techStatus, type GoodRow, type MarketQuery, type TechQuery,
 } from '../../src/ui/listQuery';
 import type { GameState, GoodId } from '../../src/core/state';
 
@@ -37,8 +37,8 @@ describe('filterGoods', () => {
   it('held chip: units held >= 1', () => {
     expect(goods(filterGoods(s, rows, mq({ chip: 'held' })))).toEqual(['turretKit', 'spudroot']);
   });
-  it('affordable chip: buyable with maxBuy >= 1, produce excluded', () => {
-    expect(goods(filterGoods(s, rows, mq({ chip: 'affordable' })))).toEqual(['seed:spudroot', 'fencePart']);
+  it('affordable chip: buyable with maxBuy >= 1, produce included', () => {
+    expect(goods(filterGoods(s, rows, mq({ chip: 'affordable' })))).toEqual(['seed:spudroot', 'fencePart', 'spudroot']);
   });
   it('search and chip combine', () => {
     expect(goods(filterGoods(s, rows, mq({ search: 'spud', chip: 'held' })))).toEqual(['spudroot']);
@@ -117,5 +117,20 @@ describe('sanitize', () => {
     expect(sanitizeTechQuery('x')).toEqual(DEFAULT_TECH_QUERY);
     expect(sanitizeTechQuery({ search: 'a', status: 'owned', branches: { farming: false, junk: 1 } }))
       .toEqual({ ...DEFAULT_TECH_QUERY, search: 'a', status: 'owned', branches: { farming: false, defence: true, trade: true } });
+  });
+});
+
+describe('showTicket', () => {
+  const t = (p: Partial<TechQuery>) => tq(p);
+  it('shown for All/Available/Affordable with trade on and search empty or matching "ticket"', () => {
+    for (const status of ['all', 'available', 'affordable'] as const) expect(showTicket(t({ status }))).toBe(true);
+    expect(showTicket(t({ search: ' Ticket' }))).toBe(true);
+    expect(showTicket(t({ search: 'tick' }))).toBe(true);
+  });
+  it('hidden for Owned/Locked, trade off, or a non-matching search', () => {
+    expect(showTicket(t({ status: 'owned' }))).toBe(false);
+    expect(showTicket(t({ status: 'locked' }))).toBe(false);
+    expect(showTicket(t({ branches: { farming: true, defence: true, trade: false } }))).toBe(false);
+    expect(showTicket(t({ search: 'drone' }))).toBe(false);
   });
 });

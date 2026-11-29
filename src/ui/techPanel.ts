@@ -3,7 +3,7 @@ import { apply } from '../core/apply';
 import { hasTech } from '../core/tech';
 import { h } from './dom';
 import {
-  DEFAULT_TECH_QUERY, filterTech, isDefaultTechQuery, sanitizeTechQuery, sortTech, techRows, TECH_BRANCHES,
+  DEFAULT_TECH_QUERY, filterTech, isDefaultTechQuery, sanitizeTechQuery, showTicket, sortTech, techRows, TECH_BRANCHES,
   type TechQuery, type TechRow, type TechSort, type TechStatusChip,
 } from './listQuery';
 import { loadUiState, saveUiState, UI_TECH_KEY } from './persist';
@@ -14,7 +14,7 @@ const STATUS_CHIPS: [TechStatusChip, string][] = [
   ['all', 'All'], ['available', 'Available'], ['affordable', 'Affordable'], ['owned', 'Owned'], ['locked', 'Locked'],
 ];
 const SORTS: [TechSort, string][] = [
-  ['default', 'Default (branch order)'], ['costAsc', 'Cost low→high'], ['costDesc', 'Cost high→low'], ['name', 'Name A–Z'],
+  ['default', 'Default'], ['costAsc', 'Cost low→high'], ['costDesc', 'Cost high→low'], ['name', 'Name A–Z'],
 ];
 
 export interface TechPanel {
@@ -96,24 +96,25 @@ export function createTechPanel(): TechPanel {
       h('em', null, hasTech(state, 'ticketLicence') ? `${config.ticketPrice} cash` : 'Needs Ticket Licence'),
     );
     const shown = filterTech(state, rows, query);
+    const ticketShown = showTicket(query);
     const flat = query.sort !== 'default';
     const content: HTMLElement[] = [];
-    if (!shown.length) {
+    if (!shown.length && !ticketShown) {
       content.push(h('div', { class: 'list-empty', 'data-testid': 'tech-empty' },
         h('p', null, 'No tech matches'),
         h('button', { 'data-testid': 'tech-clear-filters', onClick: () => { search.value = ''; setQuery({ ...DEFAULT_TECH_QUERY, branches: { ...DEFAULT_TECH_QUERY.branches } }); } }, 'Clear filters')));
     }
     if (flat) {
       content.push(...sortTech(state, shown, query).map((r) => techButton(state, dispatch, r)));
-      if (query.branches.trade) content.push(ticket); // the ticket has no tech node: it sits at the bottom of a flat list
+      if (ticketShown) content.push(ticket); // the ticket has no tech node: it sits at the bottom of a flat list
     } else {
       for (const b of TECH_BRANCHES) {
         const inBranch = shown.filter((r) => r.branch === b);
-        if (!inBranch.length && !(b === 'trade' && query.branches.trade)) continue;
+        if (!inBranch.length && !(b === 'trade' && ticketShown)) continue;
         content.push(h('section', { class: 'branch' },
           h('h3', null, BRANCH_TITLES[b]),
           ...inBranch.map((r) => techButton(state, dispatch, r)),
-          b === 'trade' ? ticket : null));
+          b === 'trade' && ticketShown ? ticket : null));
       }
     }
     body.replaceChildren(...content);

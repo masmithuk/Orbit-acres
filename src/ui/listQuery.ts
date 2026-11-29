@@ -21,7 +21,7 @@ export interface GoodRow {
   section: GoodSection;
   /** Day-over-day price change in percent. */
   pct: number;
-  /** Most units buyable from the row's chosen supplier right now (0 for produce). */
+  /** Most units buyable from the row's chosen supplier right now. */
   maxBuy: number;
 }
 
@@ -41,7 +41,7 @@ export function filterGoods(state: GameState, rows: GoodRow[], q: MarketQuery): 
     switch (q.chip) {
       case 'seeds': case 'parts': case 'produce': return r.section === q.chip;
       case 'held': return heldOf(state, r.good) >= 1;
-      case 'affordable': return r.section !== 'produce' && r.maxBuy >= 1;
+      case 'affordable': return r.maxBuy >= 1;
       default: return true;
     }
   });
@@ -109,6 +109,12 @@ export function filterTech(state: GameState, rows: TechRow[], q: TechQuery): Tec
       default: return true;
     }
   });
+}
+
+/** The ticket button has no tech node: it shows only where it would match the query (trade on, status All/Available/Affordable, search empty or "ticket"). */
+export function showTicket(q: TechQuery): boolean {
+  const n = needle(q.search);
+  return q.branches.trade && q.status !== 'owned' && q.status !== 'locked' && (n === '' || 'ticket'.includes(n) || n.includes('ticket'));
 }
 
 export function sortTech(_state: GameState, rows: TechRow[], q: TechQuery): TechRow[] {

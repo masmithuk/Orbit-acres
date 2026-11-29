@@ -25,7 +25,7 @@ export function blockedReason(state: GameState, x: number, y: number): string | 
   return r.ok ? null : r.error;
 }
 
-const BUY_SEEDS = 'Buy seeds to plant (crops can only be sold)';
+const BUY_SEEDS = 'Buy seeds to plant';
 const BUILD_PARTS: GoodId[] = ['fencePart', 'turretKit', 'droneKit'];
 
 /**

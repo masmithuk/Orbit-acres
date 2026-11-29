@@ -184,12 +184,13 @@ export function startApp(root: HTMLElement): void {
   }
 
   /** Confirm dialog for purchases: only Confirm runs `onConfirm`. */
-  function confirmDialog(message: string, onConfirm: () => void): void {
+  function confirmDialog(message: string, onConfirm: () => void, warnings: string[] = []): void {
     overlay.className = 'overlay modal-wrap';
     overlay.hidden = false;
     overlay.replaceChildren(
       h('div', { class: 'modal', role: 'dialog', 'data-testid': 'confirm-dialog' },
         h('p', null, message),
+        ...warnings.map((w) => h('p', { class: 'warn-line', 'data-testid': 'confirm-warning' }, `⚠ ${w}`)),
         h('button', { class: 'sheet-btn', 'data-testid': 'confirm-buy', onClick: () => { closeOverlay(); onConfirm(); } }, 'Confirm'),
         h('button', { class: 'sheet-btn secondary', 'data-testid': 'cancel-buy', onClick: closeOverlay }, 'Cancel'),
       ),

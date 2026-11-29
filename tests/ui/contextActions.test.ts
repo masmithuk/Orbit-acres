@@ -128,14 +128,14 @@ describe('unusableReasons', () => {
 
   it('cleared tile, crop held but no plantable seed: says to buy seeds', () => {
     const s = { ...newGame(1), silo: { spudroot: 3 } };
-    expect(unusableReasons(s, 6, 6)).toEqual(['Buy seeds to plant (crops can only be sold)']);
+    expect(unusableReasons(s, 6, 6)).toEqual(['Buy seeds to plant']);
     // not on a wild tile, and not once a plantable seed is held
     expect(unusableReasons(s, 0, 0)).toEqual([]);
     expect(unusableReasons({ ...s, silo: { spudroot: 3, 'seed:spudroot': 1 } }, 6, 6)).toEqual([]);
     // an unresearched seed is not plantable
     expect(unusableReasons({ ...s, silo: { spudroot: 3, 'seed:voidmelon': 1 } }, 6, 6)).toEqual([
       'Research Exotic crops first',
-      'Buy seeds to plant (crops can only be sold)',
+      'Buy seeds to plant',
     ]);
   });
 
