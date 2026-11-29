@@ -75,3 +75,15 @@ button:disabled { opacity: 0.4; cursor: default; }
 .bulk-modal h3 { margin: 0 0 8px; }
 .bulk-lines { text-align: left; margin-bottom: 4px; }
 .bulk-lines div { padding: 2px 0; border-bottom: 1px solid var(--line); }
+
+/* Market/Tech list toolbars */
+.list-toolbar { display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); min-width: 0; }
+.list-toolrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.list-search, .list-sort { box-sizing: border-box; min-height: 44px; font-size: 16px; background: var(--panel); color: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; min-width: 0; }
+.list-search { flex: 1 1 140px; }
+.list-sort { flex: 1 1 140px; }
+.list-chips { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.list-chip { flex: 0 0 auto; padding: 0 12px; font-size: 14px; flex-direction: row; white-space: nowrap; }
+.list-empty { text-align: center; padding: 12px 0; }
+.list-empty button { min-width: 44px; padding: 0 16px; }
+.market-body, .tech-body { min-width: 0; }

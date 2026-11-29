@@ -1,7 +1,7 @@
 import { config } from './config';
 import { addLog } from './farm';
 import { nextFloat, pick } from './rng';
-import { siloCapacity, siloUsed } from './storage';
+import { ERR_SILO_FULL, siloCapacity, siloUsed } from './storage';
 import { techModifiers } from './tech';
 import type { Action, GameEvent, GameState, GoodId, MarketId, Result, SupplierId } from './state';
 
@@ -97,7 +97,7 @@ export function buy(state: GameState, a: Extract<Action, { type: 'buy' }>): Resu
   if (!sup) return fail('Unknown supplier');
   const { total: cost, arrivesDay } = quote(state, a.good, a.qty, a.supplier);
   if (state.cash < cost) return fail('Not enough cash');
-  if (siloUsed(state) + a.qty > siloCapacity(state)) return fail('Silo full');
+  if (siloUsed(state) + a.qty > siloCapacity(state)) return fail(ERR_SILO_FULL);
   const next: GameState = {
     ...state,
     cash: state.cash - cost,

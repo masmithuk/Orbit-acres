@@ -61,13 +61,15 @@ const BUILDABLE = (Object.keys(config.structures) as StructureType[]).filter((s)
 export function selectionOptions(state: GameState, tiles: TilePos[]): BulkOption[] {
   if (!tiles.length) return [];
   const out: BulkOption[] = [];
-  const clear = clearActions(state, tiles);
+  const unit = config.clearCost * techModifiers(state).clearCostMult;
+  const clear = clearActions(state, tiles).slice(0, unit > 0 ? Math.floor(state.cash / unit) : undefined);
   if (clear.length) {
-    const cost = clear.length * config.clearCost * techModifiers(state).clearCostMult;
+    const cost = clear.length * unit;
     out.push({ id: 'sel-clear', label: `Clear ${clear.length} (${cost} cash)`, title: `Clear ${clear.length}`, actions: clear });
   }
-  const cleared = plantActions(state, tiles, 'spudroot').length; // crop is irrelevant: counts cleared tiles
   const items = plantItems(state, 'sel-plant', (c) => plantActions(state, tiles, c), (c) => `${state.silo[`seed:${c}`] ?? 0} seeds`);
+  // Plantable tiles: min(cleared tiles, seeds held) for the best crop (each item already counts tiles it would plant).
+  const cleared = Math.max(0, ...items.map((i) => runBatch(state, i.actions!).done.length));
   if (items.length) out.push({ id: 'sel-plant', label: `Plant ▾ ${cleared}`, title: `Plant ${cleared}`, items });
   for (const structure of BUILDABLE) {
     const actions = buildActions(state, tiles, structure);

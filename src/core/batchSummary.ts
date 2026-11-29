@@ -1,5 +1,6 @@
 import { config } from './config';
 import { tileAt } from './farm';
+import { ERR_SILO_FULL } from './storage';
 import { techModifiers } from './tech';
 import type { Action, CropId, GameState, GoodId } from './state';
 
@@ -71,10 +72,10 @@ export function summarizeBatch(
 
   // Failures, grouped by reason in first-seen order.
   const groups = new Map<string, number>();
-  const leftInField = failed.filter((f) => f.action.type === 'harvest' && f.error === 'Silo full').length;
+  const leftInField = failed.filter((f) => f.action.type === 'harvest' && f.error === ERR_SILO_FULL).length;
   if (leftInField) lines.push(`${plural(leftInField, 'crop', 'crops')} left in field: storage full`);
   for (const f of failed) {
-    if (f.action.type === 'harvest' && f.error === 'Silo full') continue;
+    if (f.action.type === 'harvest' && f.error === ERR_SILO_FULL) continue;
     groups.set(f.error, (groups.get(f.error) ?? 0) + 1);
   }
   for (const [error, n] of groups) lines.push(`${n} skipped (${error.toLowerCase()})`);

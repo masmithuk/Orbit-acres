@@ -63,3 +63,23 @@ describe('selectionOptions', () => {
     ]);
   });
 });
+
+describe('UAT5 carried minors', () => {
+  const tiles = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 6, y: 6 }, { x: 7, y: 6 }, { x: 6, y: 7 }];
+  it('Clear is limited to affordable tiles, with count and cost in the label', () => {
+    const base = newGame(1);
+    const s = { ...base, cash: config.clearCost * 1.5 };
+    const o = selectionOptions(s, tiles).find((x) => x.id === 'sel-clear')!;
+    expect(o.label).toBe(`Clear 1 (${config.clearCost} cash)`);
+    expect(o.actions).toHaveLength(1);
+  });
+  it('Clear is not offered when no tile is affordable', () => {
+    const s = { ...newGame(1), cash: config.clearCost - 1 };
+    expect(selectionOptions(s, tiles).some((x) => x.id === 'sel-clear')).toBe(false);
+  });
+  it('Plant count is min(cleared tiles, seeds held)', () => {
+    const s: GameState = { ...newGame(1), silo: { 'seed:spudroot': 1 } };
+    expect(labels(selectionOptions(s, tiles)).filter((l) => l.startsWith('Plant'))).toEqual(['Plant ▾ 1']);
+    expect(selectionOptions(s, tiles).find((x) => x.id === 'sel-plant')!.title).toBe('Plant 1');
+  });
+});

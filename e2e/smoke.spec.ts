@@ -206,3 +206,45 @@ test('bulk: plant 3 tiles via select mode (drag), harvest all with preview, resu
   await expect(page.getByTestId('bulk-harvest-all')).toHaveCount(0);
   await expect(page.locator('.good', { hasText: /Spudroot ×/ }).filter({ hasNotText: 'seed' }).locator('.good-name')).toHaveText(/×12/);
 });
+
+test('market search/sort and tech filter/sort; search keeps focus across a tick', async ({ page }) => {
+  await page.goto('/?seed=42');
+  await page.getByTestId('new-run').click();
+  await expect(page.getByTestId('hud-day')).toHaveText('Day 1');
+
+  // Market: search "turret" shows only Turret kit.
+  const search = page.getByTestId('market-search');
+  await search.click();
+  await search.pressSequentially('turret');
+  await expect(page.locator('.good')).toHaveCount(1);
+  await expect(page.locator('.good')).toContainText('Turret kit');
+  // A re-render (day tick) keeps focus and the typed text.
+  const day = Number((await page.getByTestId('hud-day').innerText()).replace(/\D/g, ''));
+  await page.getByTestId('ff').dispatchEvent('click');
+  await expect.poll(async () => Number((await page.getByTestId('hud-day').innerText()).replace(/\D/g, '')) > day || (await page.getByTestId('battle-bar').isVisible())).toBe(true);
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('turret');
+  // Empty state + Clear filters.
+  await search.fill('zzzz');
+  await expect(page.getByTestId('market-empty')).toContainText('No goods match');
+  await page.getByTestId('market-clear-filters').click();
+  await expect(search).toHaveValue('');
+  await expect(page.locator('.good').first()).toBeVisible();
+  // Non-default sort: flat list, section headings hidden, In transit stays on top.
+  await page.getByTestId('market-sort').selectOption('priceAsc');
+  await expect(page.getByTestId('section-seeds')).toHaveCount(0);
+  await expect(page.getByTestId('section-transit')).toBeVisible();
+
+  // Tech: Affordable chip + Cost low->high lists the cheapest affordable first.
+  await page.locator('.tab[data-tab="tech"]').click();
+  await page.getByTestId('tech-chip-affordable').click();
+  await page.getByTestId('tech-sort').selectOption('costAsc');
+  const costs = (await page.locator('.tech-body .tech:not(.ticket) em').allInnerTexts()).map((t) => Number(t.split(' ')[0]));
+  expect(costs.length).toBeGreaterThan(0);
+  expect(costs).toEqual([...costs].sort((a, b) => a - b));
+  await expect(page.locator('.tech-body .tech:not(.ticket)').first()).toContainText(/Better Seeds/);
+  await page.getByTestId('tech-search').fill('zzzz');
+  await expect(page.getByTestId('tech-empty')).toContainText('No tech matches');
+  await page.getByTestId('tech-clear-filters').click();
+  await expect(page.getByTestId('tech-ticket')).toBeVisible();
+});

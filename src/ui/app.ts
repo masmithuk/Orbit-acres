@@ -23,7 +23,7 @@ import { createPriceTracker } from './priceTracker';
 import { paint, selectAllCleared, toggle, type Selection } from './selection';
 import { AWAY_NOTE, renderEnd, renderResults } from './results';
 import { renderLeaderboardView, renderStartScreen } from './startScreen';
-import { renderTechPanel } from './techPanel';
+import { createTechPanel } from './techPanel';
 import { createTicker } from './ticker';
 import type { Action, GameState } from '../core/state';
 
@@ -54,7 +54,7 @@ export function startApp(root: HTMLElement): void {
   const ticker = createTicker();
   const market = createMarketPanel();
   const prices = createPriceTracker();
-  const techEl = h('div', { class: 'tech-panel' });
+  const techPanel = createTechPanel();
   const bulkBar = h('div', { class: 'bulk-bar', 'data-testid': 'bulk-bar' });
   const tilePanel = h('section', { class: 'tile-panel', 'data-testid': 'tile-panel', hidden: true });
   const panel = h('div', { class: 'panel' });
@@ -391,8 +391,8 @@ export function startApp(root: HTMLElement): void {
       market.render(state, dispatch, prices.prev(), confirmDialog);
       if (panel.firstChild !== market.el || panel.childNodes.length !== 1) panel.replaceChildren(market.el);
     } else if (tab === 'tech') {
-      renderTechPanel(techEl, state, dispatch);
-      panel.replaceChildren(techEl);
+      techPanel.render(state, dispatch);
+      if (panel.firstChild !== techPanel.el || panel.childNodes.length !== 1) panel.replaceChildren(techPanel.el);
     } else {
       ticker.render(state);
       panel.replaceChildren(ticker.panel);

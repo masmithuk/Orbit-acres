@@ -9,9 +9,9 @@ export const STRUCTURE_EMOJI: Record<StructureType, string> = config.display.str
 export const ALIEN_EMOJI: Record<AlienType, string> = { grunt: '👾', flyer: '🦇', raider: '🦀' };
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const PART_LABEL: Record<string, string> = {
-  fencePart: '🧱 Fence part', turretKit: '🔫 Turret kit', droneKit: '🛸 Drone kit', repairKit: '🔧 Repair kit',
-};
+/** Part names come from config.display.partName ("🔫 turret kit"); capitalise the word after the emoji. */
+const partLabel = (good: GoodId): string | undefined =>
+  config.display.partName[good]?.replace(/^(\S+ )(.)/u, (_m, emoji: string, c: string) => emoji + c.toUpperCase());
 
 export function goodLabel(good: GoodId): string {
   if (good.startsWith('seed:')) {
@@ -20,7 +20,7 @@ export function goodLabel(good: GoodId): string {
   }
   const crop = good as CropId;
   if (crop in CROP_EMOJI) return `${CROP_EMOJI[crop]} ${cap(crop)}`;
-  return PART_LABEL[good] ?? good;
+  return partLabel(good) ?? good;
 }
 
 export function describeWave(w: WaveSpec, daysLeft: number): string {

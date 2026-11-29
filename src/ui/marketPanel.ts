@@ -4,6 +4,11 @@ import { siloCapacity, siloUsed } from '../core/storage';
 import { techModifiers } from '../core/tech';
 import { h } from './dom';
 import { goodLabel } from './labels';
+import {
+  filterGoods, isDefaultMarketQuery, sanitizeMarketQuery, sortGoods, DEFAULT_MARKET_QUERY,
+  type GoodChip, type GoodRow, type GoodSection, type GoodSort, type MarketQuery,
+} from './listQuery';
+import { loadUiState, saveUiState, UI_MARKET_KEY } from './persist';
 import { DEFAULT_SUPPLIER, supplierChips } from './supplierChips';
 import type { Action, GameState, GoodId, SupplierId } from '../core/state';
 
@@ -14,6 +19,13 @@ const SECTIONS: { title: string; sellOnly: boolean; goods: GoodId[] }[] = [
   { title: 'Seeds', sellOnly: false, goods: GOODS.filter((g) => g.startsWith('seed:')) },
   { title: 'Parts', sellOnly: false, goods: GOODS.filter((g) => !g.startsWith('seed:') && !isCrop(g)) },
   { title: 'Produce (sell)', sellOnly: true, goods: GOODS.filter(isCrop) },
+];
+const CHIP_LABELS: [GoodChip, string][] = [
+  ['all', 'All'], ['seeds', 'Seeds'], ['parts', 'Parts'], ['produce', 'Produce'], ['held', 'Held'], ['affordable', 'Affordable'],
+];
+const SORT_LABELS: [GoodSort, string][] = [
+  ['default', 'Default (sections)'], ['name', 'Name A–Z'], ['priceAsc', 'Price low→high'], ['priceDesc', 'Price high→low'],
+  ['rise', 'Biggest rise %'], ['fall', 'Biggest fall %'], ['held', 'Most held'],
 ];
 const TREND = { up: '▲', down: '▼', flat: '▬' } as const;
 
@@ -74,6 +86,27 @@ export function createMarketPanel(): MarketPanel {
   const amounts = new Map<GoodId, number>();
   /** Per-row chosen supplier, kept across re-renders; absent means the default. */
   const suppliers = new Map<GoodId, SupplierId>();
+  let query: MarketQuery = loadUiState(UI_MARKET_KEY, sanitizeMarketQuery, DEFAULT_MARKET_QUERY);
+  const setQuery = (patch: Partial<MarketQuery>) => { query = { ...query, ...patch }; saveUiState(UI_MARKET_KEY, query); draw(); };
+  // The toolbar is built once and never replaced by draw(), so the search box keeps focus, text and caret across
+  // every re-render (ticks, buys, typing); only the rows below it are rebuilt.
+  const search = h('input', {
+    class: 'list-search', type: 'search', placeholder: 'Search goods', 'aria-label': 'Search goods',
+    'data-testid': 'market-search', value: query.search, autocomplete: 'off',
+  });
+  search.addEventListener('input', () => setQuery({ search: search.value }));
+  const sortSel = h('select', { class: 'list-sort', 'aria-label': 'Sort goods', 'data-testid': 'market-sort' },
+    ...SORT_LABELS.map(([v, l]) => h('option', { value: v }, l)));
+  sortSel.addEventListener('change', () => setQuery({ sort: sortSel.value as GoodSort }));
+  const chipBtns = CHIP_LABELS.map(([id, label]) => {
+    const b = h('button', { class: 'chip list-chip', 'data-testid': `market-chip-${id}`, onClick: () => setQuery({ chip: id }) }, label);
+    return { id, b };
+  });
+  const toolbar = h('div', { class: 'list-toolbar', 'data-testid': 'market-toolbar' },
+    h('div', { class: 'list-toolrow' }, search, sortSel),
+    h('div', { class: 'list-chips', role: 'group', 'aria-label': 'Filter goods' }, ...chipBtns.map((c) => c.b)));
+  const body = h('div', { class: 'market-body' });
+  el.append(toolbar, body);
   /** Latest render arguments; row closures read this so they never act on stale state. */
   let cur: Ctx;
   /** Updates a row's label text nodes in place (no DOM rebuild), keyed by good. Reset every draw. */
@@ -82,6 +115,9 @@ export function createMarketPanel(): MarketPanel {
   function draw(): void {
     syncs = new Map();
     const { state, prev: prevPrices } = cur;
+    if (search.value !== query.search) search.value = query.search;
+    sortSel.value = query.sort;
+    for (const c of chipBtns) { c.b.classList.toggle('on', c.id === query.chip); c.b.setAttribute('aria-pressed', String(c.id === query.chip)); }
     const prices = state.markets.local.prices;
     const forecast = techModifiers(state).forecast;
     const btn = (label: string, attrs: Record<string, string | boolean>, onClick: () => void, cls = 'qty') =>
@@ -181,14 +217,37 @@ export function createMarketPanel(): MarketPanel {
       : state.orders.map((o) =>
           h('div', { class: 'transit-row', 'data-testid': 'transit-row' },
             `${o.qty} × ${goodLabel(o.good)} · ${findSupplier(o.supplier)?.name ?? o.supplier} · arrives day ${o.arrivesDay}`));
-    el.replaceChildren(
+    const sectionOf = (g: GoodId): GoodSection => (isCrop(g) ? 'produce' : g.startsWith('seed:') ? 'seeds' : 'parts');
+    const all: GoodRow[] = GOODS.map((g) => {
+      const prev = prevPrices[g];
+      return {
+        good: g, name: goodLabel(g), section: sectionOf(g),
+        pct: prev ? ((prices[g] - prev) / prev) * 100 : 0,
+        maxBuy: isCrop(g) ? 0 : maxBuyQty(state, g, suppliers.get(g) ?? DEFAULT_SUPPLIER),
+      };
+    });
+    const shown = filterGoods(state, all, query);
+    const flat = query.sort !== 'default';
+    const content: HTMLElement[] = [];
+    if (!shown.length) {
+      content.push(h('div', { class: 'list-empty', 'data-testid': 'market-empty' },
+        h('p', null, 'No goods match'),
+        h('button', { 'data-testid': 'market-clear-filters', onClick: () => { search.value = ''; setQuery({ ...DEFAULT_MARKET_QUERY }); } }, 'Clear filters')));
+    } else if (flat) {
+      content.push(...sortGoods(state, shown, query).map((r) => row(r.good, isCrop(r.good))));
+    } else {
+      for (const sec of SECTIONS) {
+        const rowsIn = shown.filter((r) => sec.goods.includes(r.good));
+        if (!rowsIn.length) continue;
+        content.push(h('h3', { 'data-testid': `section-${sec.title.split(' ')[0]!.toLowerCase()}` }, sec.title), ...rowsIn.map((r) => row(r.good, sec.sellOnly)));
+      }
+    }
+    body.replaceChildren(
       h('h3', { 'data-testid': 'section-transit' }, 'In transit'),
       ...transit,
-      ...SECTIONS.flatMap((sec) => [
-        h('h3', { 'data-testid': `section-${sec.title.split(' ')[0]!.toLowerCase()}` }, sec.title),
-        ...sec.goods.map((g) => row(g, sec.sellOnly)),
-      ]),
+      ...content,
     );
+    toolbar.classList.toggle('filtered', !isDefaultMarketQuery(query));
   }
 
   return {
@@ -196,7 +255,7 @@ export function createMarketPanel(): MarketPanel {
     render(state, dispatch, prev, confirm) {
       cur = { state, dispatch, prev, confirm };
       const active = document.activeElement;
-      const focused = active instanceof HTMLInputElement && el.contains(active) ? active : null;
+      const focused = active instanceof HTMLInputElement && body.contains(active) ? active : null;
       const good = focused?.dataset.good as GoodId | undefined;
       const raw = focused?.value ?? '';
       let sel: [number | null, number | null] = [null, null];
@@ -204,7 +263,7 @@ export function createMarketPanel(): MarketPanel {
       draw();
       if (good) {
         // Rebuilt everything (fresh prices, transit, forecast); put focus, typed text and caret back.
-        const input = el.querySelector<HTMLInputElement>(`input[data-good="${good}"]`);
+        const input = body.querySelector<HTMLInputElement>(`input[data-good="${good}"]`);
         if (input) {
           input.value = raw;
           input.focus();

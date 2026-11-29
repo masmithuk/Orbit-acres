@@ -1,5 +1,5 @@
 import { config } from './config';
-import { siloCapacity, siloUsed } from './storage';
+import { ERR_SILO_FULL, siloCapacity, siloUsed } from './storage';
 import { techModifiers } from './tech';
 import type { Action, CropId, GameEvent, GameMap, GameState, Result, Tile } from './state';
 
@@ -60,7 +60,7 @@ export function harvest(state: GameState, a: Extract<Action, { type: 'harvest' }
   const id: CropId = t.crop.id;
   const yielded = config.crops[id].yield + techModifiers(state).yieldBonus;
   const space = Math.max(0, siloCapacity(state) - siloUsed(state));
-  if (space < 1) return fail('Silo full');
+  if (space < 1) return fail(ERR_SILO_FULL);
   const stored = Math.min(yielded, space);
   const lost = yielded - stored;
   let next = withTile(

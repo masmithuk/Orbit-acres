@@ -55,3 +55,24 @@ export function saveLeaderboard(lb: Leaderboard): void {
     /* ignore */
   }
 }
+
+export const UI_MARKET_KEY = 'orbit-acres:ui:market';
+export const UI_TECH_KEY = 'orbit-acres:ui:tech';
+
+/** Per-tab UI state from localStorage, passed through `sanitize`; missing/bad JSON/unavailable storage gives `dflt`. */
+export function loadUiState<T>(key: string, sanitize: (raw: unknown) => T, dflt: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? dflt : sanitize(JSON.parse(raw));
+  } catch {
+    return dflt;
+  }
+}
+
+export function saveUiState(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* ignore */
+  }
+}

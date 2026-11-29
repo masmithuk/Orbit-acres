@@ -2,6 +2,9 @@ import { config } from './config';
 import { techModifiers } from './tech';
 import type { CropId, GameState, GoodId } from './state';
 
+/** Player-facing error when the silo has no room; shared by buy, harvest and the batch summary. */
+export const ERR_SILO_FULL = 'Silo full';
+
 /** Units physically held in the silo (excludes in-transit orders). */
 export function heldUnits(silo: GameState['silo']): number {
   return Object.values(silo).reduce<number>((sum, n) => sum + (n ?? 0), 0);
