@@ -1,4 +1,5 @@
 import { config } from './config';
+import { techModifiers } from './tech';
 import type { CropId, GameState } from './state';
 
 /** Total units held in the silo (crops, seeds and goods). */
@@ -6,10 +7,9 @@ export function siloUsed(state: GameState): number {
   return Object.values(state.silo).reduce<number>((sum, n) => sum + (n ?? 0), 0);
 }
 
-/** Silo capacity. Task 8 will route the `biggerSilo` bonus through techModifiers. */
+/** Silo capacity including tech bonus. */
 export function siloCapacity(state: GameState): number {
-  const s = config.siloStorage;
-  return s.base + (state.tech.includes('biggerSilo') ? s.biggerSiloBonus : 0);
+  return config.siloStorage.base + techModifiers(state).siloBonus;
 }
 
 /**

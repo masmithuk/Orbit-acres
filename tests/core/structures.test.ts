@@ -16,7 +16,7 @@ describe('build', () => {
     ['turret', 'turretKit', 40],
     ['drone', 'droneKit', 20],
   ] as const)('%s consumes %s and gets hp %i', (type, part, hp) => {
-    const s = withPart(part, 2);
+    const s = { ...withPart(part, 2), tech: ['drones'] };
     const r = apply(s, { type: 'build', x: 6, y: 6, structure: type });
     if (!r.ok) throw new Error(r.error);
     expect(tileAt(r.state.map, 6, 6)).toEqual({ kind: 'structure', structure: { type, hp } });

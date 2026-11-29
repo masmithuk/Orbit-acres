@@ -2,17 +2,18 @@ import { config } from './config';
 import { addLog } from './farm';
 import { nextFloat, pick } from './rng';
 import { siloCapacity, siloUsed } from './storage';
+import { techModifiers } from './tech';
 import type { Action, GameEvent, GameState, GoodId, MarketId, Result } from './state';
 
 const fail = (error: string): Result => ({ ok: false, error });
 const money = (n: number) => n.toFixed(2);
 
 export function buyPrice(state: GameState, good: GoodId, marketId: MarketId = 'local'): number {
-  return state.markets[marketId].prices[good] * (1 + config.market.spread / 2);
+  return state.markets[marketId].prices[good] * (1 + config.market.spread * techModifiers(state).spreadMult / 2);
 }
 
 export function sellPrice(state: GameState, good: GoodId, marketId: MarketId = 'local'): number {
-  return state.markets[marketId].prices[good] * (1 - config.market.spread / 2);
+  return state.markets[marketId].prices[good] * (1 - (config.market.spread * techModifiers(state).spreadMult) / 2);
 }
 
 /**

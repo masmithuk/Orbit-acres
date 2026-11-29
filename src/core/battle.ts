@@ -3,6 +3,7 @@ import { tileAt } from './farm';
 import type { XY } from './path';
 import { pick } from './rng';
 import { siloUsed } from './storage';
+import { techModifiers } from './tech';
 import type {
   Action,
   Alien,
@@ -129,7 +130,8 @@ function fire(sim: Sim) {
     const c = config.structures[s.type];
     if (c.range === undefined || c.dmg === undefined) return;
     const antiAir = c.antiAir === true;
-    shoot(sim, [i % sim.map.w, Math.floor(i / sim.map.w)], c.range, c.dmg, (a) => flies(a) === antiAir);
+    const dmg = s.type === 'turret' ? c.dmg * techModifiers(sim.state).turretDmgMult : c.dmg;
+    shoot(sim, [i % sim.map.w, Math.floor(i / sim.map.w)], c.range, dmg, (a) => flies(a) === antiAir);
   });
   if (sim.b.neighbourStepsLeft > 0) {
     const fh = farmhouseAt(sim.map);

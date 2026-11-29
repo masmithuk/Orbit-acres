@@ -2,6 +2,7 @@ import { clearTile, harvest, plant } from './farm';
 import { build, demolish } from './structures';
 import { buy, sell } from './market';
 import { panic } from './battle';
+import { buyTicket, research } from './tech';
 import type { Action, GameState, Result } from './state';
 
 /** Dispatches a player action. Never mutates `state`; failures return `{ ok:false }`. */
@@ -21,9 +22,15 @@ export function apply(state: GameState, action: Action): Result {
       return buy(state, action);
     case 'sell':
       return sell(state, action);
+    case 'research':
+      return research(state, action);
+    case 'buyTicket':
+      return buyTicket(state);
     case 'panic':
       return panic(state, action);
-    default:
-      return { ok: false, error: `Unsupported action: ${action.type}` };
+    default: {
+      const unknown: never = action;
+      return { ok: false, error: `Unsupported action: ${(unknown as { type: string }).type}` };
+    }
   }
 }

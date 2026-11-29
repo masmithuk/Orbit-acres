@@ -1,5 +1,6 @@
 import { config, type StructureConfig } from './config';
 import { tileAt, withTile } from './farm';
+import { techModifiers } from './tech';
 import type { Action, GameState, Result } from './state';
 
 const fail = (error: string): Result => ({ ok: false, error });
@@ -10,13 +11,16 @@ export function build(state: GameState, a: Extract<Action, { type: 'build' }>): 
   const cfg = config.structures[a.structure] as StructureConfig | undefined;
   if (!cfg || !cfg.part) return fail('Cannot build that');
   if (t.kind !== 'cleared') return fail('Tile must be cleared');
+  const mods = techModifiers(state);
+  if (a.structure === 'drone' && !mods.drones) return fail('Requires research');
+  const hp = a.structure === 'fence' ? cfg.hp * mods.fenceHpMult : cfg.hp;
   const have = state.silo[cfg.part] ?? 0;
   if (have < 1) return fail('No parts');
   const next = withTile(
     { ...state, silo: { ...state.silo, [cfg.part]: have - 1 } },
     a.x,
     a.y,
-    { kind: 'structure', structure: { type: a.structure, hp: cfg.hp } },
+    { kind: 'structure', structure: { type: a.structure, hp } },
   );
   return { ok: true, state: next };
 }

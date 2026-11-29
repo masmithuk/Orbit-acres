@@ -1,5 +1,6 @@
 import { config } from './config';
 import { siloCapacity, siloUsed } from './storage';
+import { techModifiers } from './tech';
 import type { Action, CropId, GameEvent, GameMap, GameState, Result, Tile } from './state';
 
 export function tileAt(map: GameMap, x: number, y: number): Tile | undefined {
@@ -26,8 +27,9 @@ export function clearTile(state: GameState, a: Extract<Action, { type: 'clear' }
   const t = tileAt(state.map, a.x, a.y);
   if (!t) return fail('Out of bounds');
   if (t.kind !== 'wild') return fail('Tile is not wild');
-  if (state.cash < config.clearCost) return fail('Not enough cash');
-  const next = withTile({ ...state, cash: state.cash - config.clearCost }, a.x, a.y, { kind: 'cleared' });
+  const cost = config.clearCost * techModifiers(state).clearCostMult;
+  if (state.cash < cost) return fail('Not enough cash');
+  const next = withTile({ ...state, cash: state.cash - cost }, a.x, a.y, { kind: 'cleared' });
   return { ok: true, state: next };
 }
 
@@ -37,7 +39,7 @@ export function plant(state: GameState, a: Extract<Action, { type: 'plant' }>): 
   const crop = config.crops[a.crop] as { requiresTech?: string } | undefined;
   if (!crop) return fail('Unknown crop');
   if (t.kind !== 'cleared') return fail('Tile must be cleared');
-  if (crop.requiresTech && !state.tech.includes(crop.requiresTech)) return fail('Requires research');
+  if (a.crop === 'voidmelon' && !techModifiers(state).voidmelon) return fail('Requires research');
   const seedKey = `seed:${a.crop}` as const;
   const have = state.silo[seedKey] ?? 0;
   if (have < 1) return fail('No seeds');
@@ -56,7 +58,7 @@ export function harvest(state: GameState, a: Extract<Action, { type: 'harvest' }
   if (t.kind !== 'plot' || !t.crop) return fail('Nothing planted');
   if (!t.crop.ready) return fail('Not ready');
   const id: CropId = t.crop.id;
-  const yielded = config.crops[id].yield;
+  const yielded = config.crops[id].yield + techModifiers(state).yieldBonus;
   const space = Math.max(0, siloCapacity(state) - siloUsed(state));
   if (space < 1) return fail('Silo full');
   const stored = Math.min(yielded, space);
@@ -74,6 +76,7 @@ export function harvest(state: GameState, a: Extract<Action, { type: 'harvest' }
 /** One day of crop growth. Does not advance the day counter. */
 export function growCrops(state: GameState): { state: GameState; events: GameEvent[] } {
   const events: GameEvent[] = [];
+  const growDaysDelta = techModifiers(state).growDaysDelta;
   const { w } = state.map;
   const tiles = state.map.tiles.map((t, i): Tile => {
     if (t.kind !== 'plot' || !t.crop) return t;
@@ -89,7 +92,7 @@ export function growCrops(state: GameState): { state: GameState; events: GameEve
       return { ...t, crop: { ...c, daysReady } };
     }
     const growth = c.growth + 1;
-    if (growth >= config.crops[c.id].growDays) {
+    if (growth >= Math.max(config.techEffects.minGrowDays, config.crops[c.id].growDays + growDaysDelta)) {
       events.push({ kind: 'harvestReady', x, y });
       return { ...t, crop: { ...c, growth, ready: true, daysReady: 0 } };
     }
