@@ -40,6 +40,10 @@ describe('filterGoods', () => {
   it('affordable chip: buyable with maxBuy >= 1, produce included', () => {
     expect(goods(filterGoods(s, rows, mq({ chip: 'affordable' })))).toEqual(['seed:spudroot', 'fencePart', 'spudroot']);
   });
+  it('search also matches flavour text', () => {
+    expect(goods(filterGoods(s, rows, mq({ search: 'aliens hate' })))).toEqual(['turretKit']);
+    expect(goods(filterGoods(s, rows, mq({ search: 'TASTES OF NOTHING' })))).toEqual(['spudroot']);
+  });
   it('search and chip combine', () => {
     expect(goods(filterGoods(s, rows, mq({ search: 'spud', chip: 'held' })))).toEqual(['spudroot']);
   });

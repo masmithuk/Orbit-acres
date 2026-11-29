@@ -16,6 +16,7 @@ import { actionsForTile, blockedReason, nextSelection, unusableReasons } from '.
 import { h } from './dom';
 import { describeEvent } from './eventText';
 import { renderHud } from './hud';
+import { goodInfo } from './goodInfo';
 import { actionLabel, describeTile } from './labels';
 import { createMarketPanel } from './marketPanel';
 import { clearGame, loadLeaderboard, readSaveRaw, saveGame, saveLeaderboard } from './persist';
@@ -185,12 +186,13 @@ export function startApp(root: HTMLElement): void {
   }
 
   /** Confirm dialog for purchases: only Confirm runs `onConfirm`. */
-  function confirmDialog(message: string, onConfirm: () => void, warnings: string[] = []): void {
+  function confirmDialog(message: string, onConfirm: () => void, warnings: string[] = [], info = ''): void {
     overlay.className = 'overlay modal-wrap';
     overlay.hidden = false;
     overlay.replaceChildren(
       h('div', { class: 'modal', role: 'dialog', 'data-testid': 'confirm-dialog' },
         h('p', null, message),
+        ...(info ? [h('p', { class: 'good-stats', 'data-testid': 'confirm-stats' }, info)] : []),
         ...warnings.map((w) => h('p', { class: 'warn-line', 'data-testid': 'confirm-warning' }, `⚠ ${w}`)),
         h('button', { class: 'sheet-btn', 'data-testid': 'confirm-buy', onClick: () => { closeOverlay(); onConfirm(); } }, 'Confirm'),
         h('button', { class: 'sheet-btn secondary', 'data-testid': 'cancel-buy', onClick: closeOverlay }, 'Cancel'),
@@ -279,6 +281,16 @@ export function startApp(root: HTMLElement): void {
     });
   }
 
+  /** Flavour + stats line for a crop or part-built structure tile. */
+  function tileInfo(x: number, y: number): HTMLElement[] {
+    const t = state.map.tiles[y * state.map.w + x];
+    const good = t?.crop?.id ?? (t?.structure ? config.structures[t.structure.type].part : undefined);
+    if (!good) return [];
+    const info = goodInfo(state, good);
+    return [h('p', { class: 'good-info', 'data-testid': 'tile-info' },
+      h('span', { class: 'good-flavour' }, info.flavour), h('span', { class: 'good-stats' }, info.stats))];
+  }
+
   function renderTilePanel(): void {
     if (selectMode) return; // renderBulk owns the panel in select mode
     if (state.battle) selected = null;
@@ -296,6 +308,7 @@ export function startApp(root: HTMLElement): void {
     tilePanel.replaceChildren(
       h('h3', null, `(${x}, ${y}) ${describeTile(state, x, y)}`),
       h('p', { class: 'selection-status', 'data-testid': 'tile-status' }, selectionStatus(state, [{ x, y }]).join(' · ')),
+      ...tileInfo(x, y),
       ...(reason ? [h('p', { class: 'blocked' }, reason)] : []),
       ...(actions.length
         ? actions.map((a) =>

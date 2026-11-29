@@ -78,6 +78,23 @@ export const config = {
   display: {
     cropEmoji: { spudroot: '🥔', glowgrain: '🌾', starberry: '🍓', voidmelon: '🍈' } as Record<CropId, string>,
     structureEmoji: { farmhouse: '🏠', silo: '🛢️', fence: '🧱', turret: '🔫', drone: '🛸' } as Record<StructureType, string>,
+    /** One short light-hearted line per good ("simple folks in space" tone); searchable in the Market. */
+    goodFlavour: {
+      spudroot: 'Hardy tuber. Grows anywhere, tastes of nothing.',
+      glowgrain: 'Glows faintly. Makes a decent porridge.',
+      starberry: 'Sweet, sticky, and very popular on the station.',
+      voidmelon: 'Big, strange and pricey. Hums when ripe.',
+      'seed:spudroot': 'A handful of plain old tuber starts. Dirt not included.',
+      'seed:glowgrain': 'Tiny seeds that glow in the sack.',
+      'seed:starberry': 'Fussy little seeds with big ideas.',
+      'seed:voidmelon': 'Handle with care. They stare back.',
+      fencePart: 'A sturdy panel of fence. Walkers hate stairs.',
+      turretKit: 'Bolt-together auto-turret. Aliens hate it.',
+      droneKit: 'Little buzzy gun-bot. Flyers hate it.',
+      repairKit: 'Tape, bolts and good intentions.',
+    } as Record<GoodId, string>,
+    /** Crop alien attraction shown as Low (< med), Med (< high) or High. */
+    attractionLevels: { med: 3, high: 6 },
     partName: { fencePart: '🧱 fence part', turretKit: '🔫 turret kit', droneKit: '🛸 drone kit', repairKit: '🔧 repair kit' } as Partial<Record<GoodId, string>>,
   },
   /** Tech effect magnitudes (read via techModifiers). */

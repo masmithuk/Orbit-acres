@@ -37,7 +37,7 @@ const heldOf = (s: GameState, g: GoodId) => s.silo[g] ?? 0;
 export function filterGoods(state: GameState, rows: GoodRow[], q: MarketQuery): GoodRow[] {
   const n = needle(q.search);
   return rows.filter((r) => {
-    if (n && !r.name.toLowerCase().includes(n)) return false;
+    if (n && !`${r.name} ${config.display.goodFlavour[r.good] ?? ''}`.toLowerCase().includes(n)) return false;
     switch (q.chip) {
       case 'seeds': case 'parts': case 'produce': return r.section === q.chip;
       case 'held': return heldOf(state, r.good) >= 1;

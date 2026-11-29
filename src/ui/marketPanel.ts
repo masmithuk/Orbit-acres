@@ -4,6 +4,7 @@ import { siloCapacity, siloUsed } from '../core/storage';
 import { techModifiers } from '../core/tech';
 import { buyWarnings, needsResearch, tradeOnly } from './buyWarnings';
 import { h } from './dom';
+import { goodInfo } from './goodInfo';
 import { goodLabel } from './labels';
 import {
   filterGoods, isDefaultMarketQuery, sanitizeMarketQuery, sortGoods, DEFAULT_MARKET_QUERY,
@@ -36,7 +37,7 @@ export interface MarketPanel {
     state: GameState,
     dispatch: (a: Action) => boolean,
     prevPrices: Record<string, number>,
-    confirm: (message: string, onConfirm: () => void, warnings?: string[]) => void,
+    confirm: (message: string, onConfirm: () => void, warnings?: string[], info?: string) => void,
   ): void;
 }
 
@@ -77,7 +78,7 @@ interface Ctx {
   state: GameState;
   dispatch: (a: Action) => boolean;
   prev: Record<string, number>;
-  confirm: (message: string, onConfirm: () => void, warnings?: string[]) => void;
+  confirm: (message: string, onConfirm: () => void, warnings?: string[], info?: string) => void;
 }
 
 /** Market tab; the previous day's prices (for the % change) are tracked by the app. */
@@ -151,7 +152,7 @@ export function createMarketPanel(): MarketPanel {
         confirm(
           `Buy ${n} × ${name} from ${findSupplier(sup())!.name} for ${money(q.total)} — arrives day ${q.arrivesDay} (in ${q.arrivesDay - st.day} ${q.arrivesDay - st.day === 1 ? 'day' : 'days'}). Cash after: ${money(st.cash - q.total)}`,
           () => { amounts.delete(good); dispatch({ type: 'buy', good, qty: n, supplier: sup() }); },
-          buyWarnings(st, good));
+          buyWarnings(st, good), goodInfo(st, good).stats);
       } });
       const sellBtn = h('button', { class: 'qty trade', 'data-testid': `sell-${good}`, onClick: () => {
         const sellN = Math.min(read(), held());
@@ -187,6 +188,7 @@ export function createMarketPanel(): MarketPanel {
         ? h('span', { class: 'warn-tag', 'data-testid': `warn-${good}`, title: buyWarnings(state, good).join(' ') },
             tradeOnly(good) ? '⚠ Trade only' : '⚠ Needs research')
         : null;
+      const info = goodInfo(state, good);
       const r = h('div', { class: 'good' },
         h('div', { class: 'good-head' },
           nameEl,
@@ -196,6 +198,9 @@ export function createMarketPanel(): MarketPanel {
           chg,
           forecast ? h('span', { class: 'fc', title: 'Next-day trend' }, TREND[forecastTrend(state, good)]) : null,
         ),
+        h('div', { class: 'good-info', 'data-testid': `info-${good}` },
+          h('span', { class: 'good-flavour' }, info.flavour),
+          h('span', { class: 'good-stats' }, info.stats)),
         h('div', { class: 'chips', role: 'group', 'aria-label': 'Supplier' },
           ...supplierChips(state, good).map((c) =>
             h('button', {

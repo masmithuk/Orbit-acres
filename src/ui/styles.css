@@ -35,6 +35,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 .good-btns .trade { flex: 1 1 0; }
 .good-btns .amt-input { box-sizing: border-box; width: 7ch; min-width: 0; min-height: 44px; font-size: 16px; background: var(--panel); color: inherit; border: 1px solid var(--line); border-radius: 8px; text-align: center; font-weight: 600; flex: 0 0 auto; }
 .good-btns.steps .qty { flex: 1 1 0; min-width: 0; }
+.good-info { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 4px; font-size: 13px; color: #9aa7bd; overflow-wrap: anywhere; }
+.good-flavour { font-style: italic; }
+p.good-stats, .modal p.good-stats { font-size: 13px; color: #9aa7bd; margin: 4px 0 0; }
 .warn-tag { font-size: 11px; color: var(--warn, #f0b429); border: 1px solid currentColor; border-radius: 6px; padding: 0 4px; white-space: nowrap; }
 .warn-line { color: var(--warn, #f0b429); font-weight: 600; margin: 8px 0 0; }
 .reason { display: block; font-size: 12px; color: var(--bad); }

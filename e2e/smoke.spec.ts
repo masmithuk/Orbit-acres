@@ -85,8 +85,10 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   // Kepler Depot: 1-day delivery of a turret kit, then build the turret from the panel.
   const kitRow = page.locator('.good', { hasText: 'Turret kit' });
   await expect(kitRow.locator('.good-name')).toHaveText(/×1/);
+  await expect(kitRow.getByTestId('info-turretKit')).toContainText('range');
   await page.getByTestId('chip-turretKit-kepler').click();
   await page.getByTestId('buy-turretKit').click();
+  await expect(page.getByTestId('confirm-stats')).toHaveText(/^Builds a turret · range \d+ · damage \d+/);
   await expect(page.getByTestId('confirm-dialog')).toContainText(/from Kepler Depot for [\d.]+ — arrives day \d+ \(in 1 day\)\. Cash after/);
   await page.getByTestId('confirm-buy').click();
   await expect(page.getByTestId('hud-transit')).toHaveText('📦 1 arriving');
