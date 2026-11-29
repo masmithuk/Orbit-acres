@@ -1,4 +1,5 @@
 import { config, type TechBranch } from '../core/config';
+import { apply } from '../core/apply';
 import { hasTech } from '../core/tech';
 import { h } from './dom';
 import type { Action, GameState } from '../core/state';
@@ -28,7 +29,7 @@ export function renderTechPanel(el: HTMLElement, state: GameState, dispatch: (a:
                 : 'available';
             return h('button', {
               class: `tech ${owned ? 'owned' : missing.length ? 'locked' : 'available'}`,
-              disabled: owned || missing.length > 0,
+              disabled: owned || !apply(state, { type: 'research', tech: id }).ok,
               onClick: () => dispatch({ type: 'research', tech: id }),
             },
               h('strong', null, node.name),
@@ -39,7 +40,7 @@ export function renderTechPanel(el: HTMLElement, state: GameState, dispatch: (a:
         b.id === 'trade'
           ? h('button', {
               class: 'tech ticket',
-              disabled: !hasTech(state, 'ticketLicence') || state.cash < config.ticketPrice,
+              disabled: !apply(state, { type: 'buyTicket' }).ok,
               onClick: () => dispatch({ type: 'buyTicket' }),
             },
               h('strong', null, '🎫 Buy ticket home'),

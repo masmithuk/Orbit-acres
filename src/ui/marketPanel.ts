@@ -11,25 +11,17 @@ const TREND = { up: '▲', down: '▼', flat: '▬' } as const;
 
 export interface MarketPanel {
   el: HTMLElement;
-  render(state: GameState, dispatch: (a: Action) => void): void;
+  render(state: GameState, dispatch: (a: Action) => void, prevPrices: Record<string, number>): void;
 }
 
-/** Tracks the previous day's prices in UI memory to show the last change. */
+/** Market tab; the previous day's prices (for the % change) are tracked by the app. */
 export function createMarketPanel(): MarketPanel {
   const el = h('div', { class: 'market' });
-  let lastDay: number | null = null;
-  let lastPrices: Record<string, number> = {};
-  let prevPrices: Record<string, number> = {};
 
   return {
     el,
-    render(state, dispatch) {
+    render(state, dispatch, prevPrices) {
       const prices = state.markets.local.prices;
-      if (lastDay !== null && state.day !== lastDay) prevPrices = lastPrices;
-      if (state.day !== lastDay) {
-        lastDay = state.day;
-        lastPrices = { ...prices };
-      }
       const forecast = techModifiers(state).forecast;
       const space = siloCapacity(state) - siloUsed(state);
       const qtyBtn = (label: string, action: Action | null) =>

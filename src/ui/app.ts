@@ -1,58 +1,70 @@
 import { apply } from '../core/apply';
-import { resolveBattle } from '../core/battle';
+import { battleStep } from '../core/battle';
+import { config } from '../core/config';
 import { score } from '../core/endgame';
 import { fastForward } from '../core/fastForward';
 import { finishBattle } from '../core/finishBattle';
 import { newGame } from '../core/newGame';
+import { addEntry, deserialize } from '../core/save';
 import { GridFarmView } from '../view/GridFarmView';
 import type { FarmView } from '../view/FarmView';
-import { describeEvent } from './eventText';
-import { actionsForTile } from './contextActions';
+import { bootState, CORRUPT_NOTICE, pickSeed } from './boot';
+import { createBattleBar } from './battleScreen';
+import { actionsForTile, blockedReason } from './contextActions';
 import { h } from './dom';
+import { describeEvent } from './eventText';
 import { renderHud } from './hud';
 import { actionLabel, describeTile } from './labels';
 import { createMarketPanel } from './marketPanel';
-import { loadGame, saveGame } from './persist';
+import { clearGame, loadLeaderboard, readSaveRaw, saveGame, saveLeaderboard } from './persist';
+import { createPriceTracker } from './priceTracker';
+import { AWAY_NOTE, renderEnd, renderResults } from './results';
+import { renderLeaderboardView, renderStartScreen } from './startScreen';
 import { renderTechPanel } from './techPanel';
 import { createTicker } from './ticker';
-import type { Action, GameEvent, GameState } from '../core/state';
-
-/**
- * Battle hook (Task 12 replaces this with the overlay). T11 default: resolve instantly,
- * close the battle, and report the loss causes.
- */
-export function onBattleStart(state: GameState): { state: GameState; events: GameEvent[]; lines: string[] } {
-  const resolved = resolveBattle(state);
-  const cause = resolved.battle?.losses.cause ?? [];
-  const lines = cause.length ? cause : ['The wave was repelled with no losses.'];
-  const closed = finishBattle(resolved);
-  return { state: closed.state, events: closed.events, lines };
-}
+import type { Action, GameState } from '../core/state';
 
 type Tab = 'market' | 'tech' | 'log';
 
-export function bootState(search: string): GameState {
-  const saved = loadGame();
-  if (saved) return saved;
-  const seedParam = Number(new URLSearchParams(search).get('seed'));
-  const seed = Number.isInteger(seedParam) && seedParam > 0 ? seedParam : Math.floor(Math.random() * 2 ** 31);
-  return newGame(seed);
-}
-
 export function startApp(root: HTMLElement): void {
-  let state = bootState(location.search);
+  const seedParam = Number(new URLSearchParams(location.search).get('seed'));
+  let state: GameState = newGame(pickSeed(seedParam));
   let tab: Tab = 'market';
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
+  let battleTimer: ReturnType<typeof setInterval> | undefined;
+  let fast = false;
+  /** Results screen pending for the current finished battle (null when none). */
+  let resultsNote: string | null = null;
+  let resultsOpen = false;
+  let endRecorded = false;
 
   const hud = h('div', { class: 'hud' });
   const board = h('div', { class: 'board' });
   const ticker = createTicker();
   const market = createMarketPanel();
+  const prices = createPriceTracker();
   const techEl = h('div', { class: 'tech-panel' });
   const panel = h('div', { class: 'panel' });
   const toast = h('div', { class: 'toast', role: 'status', hidden: true });
   const overlay = h('div', { class: 'overlay', hidden: true });
   const ff = h('button', { class: 'ff', onClick: () => doFastForward() }, 'Fast-forward ▶▶');
+  const battleBar = createBattleBar({
+    onPanic: (kind) => {
+      const r = apply(state, { type: 'panic', kind });
+      if (!r.ok) {
+        showToast(r.error);
+        return;
+      }
+      state = r.state;
+      render();
+    },
+    onSpeed: () => {
+      fast = !fast;
+      startTimer();
+      render();
+    },
+  });
+  battleBar.el.hidden = true;
   const tabBtns = (['market', 'tech', 'log'] as Tab[]).map((t) =>
     h('button', { class: 'tab', 'data-tab': t, onClick: () => { tab = t; render(); } }, t[0]!.toUpperCase() + t.slice(1)),
   );
@@ -62,7 +74,7 @@ export function startApp(root: HTMLElement): void {
   view.onTileTap(openSheet);
 
   root.replaceChildren(
-    h('div', { class: 'game' }, hud, board, ticker.strip, ff, h('div', { class: 'tabs' }, ...tabBtns), panel),
+    h('div', { class: 'game' }, hud, board, battleBar.el, ticker.strip, ff, h('div', { class: 'tabs' }, ...tabBtns), panel),
     toast,
     overlay,
   );
@@ -82,6 +94,10 @@ export function startApp(root: HTMLElement): void {
   }
 
   function dispatch(action: Action): boolean {
+    if (state.battle) {
+      showToast('Battle in progress');
+      return false;
+    }
     const r = apply(state, action);
     if (!r.ok) {
       showToast(r.error);
@@ -92,20 +108,60 @@ export function startApp(root: HTMLElement): void {
   }
 
   function doFastForward(): void {
-    if (state.status !== 'playing') return;
+    if (state.status !== 'playing' || state.battle) return;
     const ffr = fastForward(state);
-    let next = ffr.state;
     const lines = [`Fast-forwarded ${ffr.days} day${ffr.days === 1 ? '' : 's'}.`, ...ffr.events.map(describeEvent)];
-    if (next.battle) {
-      const b = onBattleStart(next);
-      next = b.state;
-      lines.push(...b.events.map(describeEvent));
-      showToast(b.lines);
-      lines.push(...b.lines);
-    }
     ticker.push(lines);
-    commit(next);
+    state = ffr.state;
+    if (state.battle) {
+      startBattleFlow();
+    } else {
+      commit(state);
+    }
   }
+
+  // ---- battle -------------------------------------------------------------
+
+  function stopTimer(): void {
+    clearInterval(battleTimer);
+    battleTimer = undefined;
+  }
+
+  function startTimer(): void {
+    stopTimer();
+    battleTimer = setInterval(stepBattle, fast ? config.battle.fastStepMs : config.battle.stepMs);
+  }
+
+  /** Wave-start autosave, then animate the battle. */
+  function startBattleFlow(): void {
+    saveGame(state);
+    render();
+    startTimer();
+  }
+
+  function stepBattle(): void {
+    state = battleStep(state);
+    if (state.battle?.done) stopTimer();
+    render();
+  }
+
+  function showResults(): void {
+    overlay.className = 'overlay modal-wrap';
+    overlay.hidden = false;
+    overlay.replaceChildren(renderResults(state, { note: resultsNote ?? undefined, onContinue: continueFromResults }));
+  }
+
+  function continueFromResults(): void {
+    resultsNote = null;
+    resultsOpen = false;
+    closeSheet();
+    const r = finishBattle(state);
+    ticker.push(r.events.map(describeEvent));
+    // A lost game leaves the battle set; drop it so the game-over screen replaces the results.
+    commit(r.state.status === 'lost' ? { ...r.state, battle: null } : r.state);
+  }
+
+  // ---- sheet --------------------------------------------------------------
 
   function closeSheet(): void {
     overlay.hidden = true;
@@ -113,7 +169,8 @@ export function startApp(root: HTMLElement): void {
   }
 
   function openSheet(x: number, y: number): void {
-    if (state.status !== 'playing') return;
+    if (state.status !== 'playing' || state.battle) return;
+    const reason = blockedReason(state, x, y);
     const actions = actionsForTile(state, x, y);
     overlay.className = 'overlay sheet-wrap';
     overlay.hidden = false;
@@ -121,38 +178,95 @@ export function startApp(root: HTMLElement): void {
       h('div', { class: 'backdrop', onClick: closeSheet }),
       h('div', { class: 'sheet', role: 'dialog' },
         h('h3', null, `(${x}, ${y}) ${describeTile(state, x, y)}`),
+        reason ? h('p', { class: 'blocked' }, reason) : null,
         ...(actions.length
           ? actions.map((a) =>
               h('button', { class: 'sheet-btn', onClick: () => { closeSheet(); dispatch(a); } }, actionLabel(state, a)))
-          : [h('p', null, 'Nothing to do here right now.')]),
+          : reason ? [] : [h('p', null, 'Nothing to do here right now.')]),
         h('button', { class: 'sheet-btn secondary', onClick: closeSheet }, 'Close'),
       ),
     );
   }
 
+  // ---- end / start screens -------------------------------------------------
+
+  function recordEnd(): void {
+    if (endRecorded) return;
+    endRecorded = true;
+    saveLeaderboard(addEntry(loadLeaderboard(), {
+      score: score(state),
+      day: state.day,
+      won: state.status === 'won',
+      at: new Date().toISOString(),
+    }));
+    clearGame();
+  }
+
   function renderEndModal(): void {
-    if (state.status === 'playing') return;
-    const won = state.status === 'won';
+    recordEnd();
     overlay.className = 'overlay modal-wrap';
     overlay.hidden = false;
-    overlay.replaceChildren(
-      h('div', { class: 'modal', role: 'dialog' },
-        h('h2', null, won ? 'You made it home!' : 'Game over'),
-        h('p', null, won ? 'You bought a ticket home.' : state.lostReason === 'bankrupt' ? 'You went bankrupt.' : 'The farmhouse was destroyed.'),
-        h('p', null, `Day ${state.day} · Score ${score(state)}`),
-        h('button', { class: 'sheet-btn', onClick: () => { closeSheet(); commit(newGame(Math.floor(Math.random() * 2 ** 31))); } }, 'New run'),
-      ),
-    );
+    overlay.replaceChildren(renderEnd(state, { onNew: () => enter(newGame(pickSeed(seedParam))), onLeaderboard: showLeaderboard }));
+  }
+
+  function showLeaderboard(): void {
+    overlay.className = 'overlay modal-wrap';
+    overlay.hidden = false;
+    overlay.replaceChildren(renderLeaderboardView(loadLeaderboard(), () => (state.status === 'playing' ? showStart() : renderEndModal())));
+  }
+
+  function showStart(notice?: string): void {
+    const raw = readSaveRaw();
+    const valid = raw !== null && 'state' in deserialize(raw);
+    const staleNotice = notice ?? (raw !== null && !valid ? CORRUPT_NOTICE : undefined);
+    overlay.className = 'overlay modal-wrap';
+    overlay.hidden = false;
+    overlay.replaceChildren(renderStartScreen({
+      canContinue: valid,
+      notice: staleNotice,
+      onNew: () => enter(newGame(pickSeed(seedParam))),
+      onContinue: continueSaved,
+      onLeaderboard: showLeaderboard,
+    }));
+  }
+
+  /** Begins play from `next` (optionally via a finished battle's results screen). */
+  function enter(next: GameState, opts: { resumed?: boolean; notice?: string } = {}): void {
+    stopTimer();
+    fast = false;
+    endRecorded = false;
+    resultsNote = opts.resumed ? AWAY_NOTE : null;
+    resultsOpen = false;
+    prices.reset();
+    state = next;
+    closeSheet();
+    saveGame(state);
+    render();
+    if (opts.notice) showToast(opts.notice);
+  }
+
+  function continueSaved(): void {
+    const boot = bootState(readSaveRaw());
+    try {
+      enter(boot.state, { resumed: boot.resumedBattle, notice: boot.notice });
+    } catch {
+      clearGame();
+      enter(newGame(pickSeed(seedParam)), { notice: CORRUPT_NOTICE });
+    }
   }
 
   function render(): void {
+    prices.observe(state);
     renderHud(hud, state);
     view.render(state, state.battle ?? undefined);
     ticker.render(state);
-    ff.toggleAttribute('disabled', state.status !== 'playing');
+    const inBattle = state.battle !== null;
+    ff.toggleAttribute('disabled', state.status !== 'playing' || inBattle);
+    battleBar.el.hidden = !inBattle || state.battle?.done === true;
+    if (inBattle) battleBar.update(state, fast);
     tabBtns.forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
     if (tab === 'market') {
-      market.render(state, dispatch);
+      market.render(state, dispatch, prices.prev());
       panel.replaceChildren(market.el);
     } else if (tab === 'tech') {
       renderTechPanel(techEl, state, dispatch);
@@ -161,13 +275,17 @@ export function startApp(root: HTMLElement): void {
       ticker.render(state);
       panel.replaceChildren(ticker.panel);
     }
-    renderEndModal();
+    if (state.battle?.done) {
+      if (!resultsOpen) {
+        resultsOpen = true;
+        showResults();
+      }
+    } else if (state.status !== 'playing' && !state.battle) {
+      renderEndModal();
+    }
   }
 
-  if (state.battle) {
-    const b = onBattleStart(state);
-    state = b.state;
-    showToast(b.lines);
-  }
+  // Boot: the start screen decides what to load. Nothing is saved until the player picks.
   render();
+  showStart();
 }

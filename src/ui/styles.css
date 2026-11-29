@@ -42,3 +42,13 @@ button:disabled { opacity: 0.4; cursor: default; }
 .sheet-btn { min-height: 48px; width: 100%; }
 .sheet-btn.secondary { background: transparent; }
 .modal { background: var(--panel); border: 1px solid var(--accent); border-radius: 12px; padding: 16px; width: min(100vw - 32px, 360px); text-align: center; }
+
+.toast { pointer-events: none; }
+.battle-bar { background: var(--panel); border: 1px solid var(--warn); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.battle-btns { display: flex; gap: 6px; }
+.battle-btn { flex: 1; }
+.note { color: var(--warn); }
+.modal h1 { margin: 0 0 8px; }
+.modal .sheet-btn { margin-top: 8px; }
+.sheet .blocked { margin: 0; color: var(--warn); }
+.lb-row { margin: 4px 0; text-align: left; }

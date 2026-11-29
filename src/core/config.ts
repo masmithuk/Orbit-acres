@@ -135,6 +135,9 @@ export const config = {
   } satisfies Record<AlienType, AlienConfig> as Record<AlienType, AlienConfig>,
   battle: {
     maxSteps: 120,
+    /** UI animation: ms per battle step at normal and x2 speed. */
+    stepMs: 200,
+    fastStepMs: 100,
     /** Farmer melee: dmg per step to one alien within `reach` (Manhattan). */
     farmer: { dmg: 2, reach: 1 },
     /** The `count` aliens nearest the farmhouse retreat. */

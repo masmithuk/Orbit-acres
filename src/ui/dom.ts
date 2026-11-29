@@ -11,8 +11,11 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs ?? {})) {
     if (v === null || v === undefined || v === false) continue;
-    if (typeof v === 'function') {
-      if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
+    if (k.startsWith('on')) {
+      if (typeof v !== 'function') throw new TypeError(`h(): ${k} must be a function`);
+      el.addEventListener(k.slice(2).toLowerCase(), v);
+    } else if (typeof v === 'function') {
+      throw new TypeError(`h(): ${k} must not be a function`);
     } else if (k === 'class') el.className = String(v);
     else el.setAttribute(k, v === true ? '' : String(v));
   }

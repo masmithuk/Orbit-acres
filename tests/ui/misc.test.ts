@@ -1,0 +1,44 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { newGame } from '../../src/core/newGame';
+import { blockedReason } from '../../src/ui/contextActions';
+import { createPriceTracker } from '../../src/ui/priceTracker';
+import { h } from '../../src/ui/dom';
+import { config } from '../../src/core/config';
+import { withTile } from '../../src/core/farm';
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('h()', () => {
+  it('throws on a non-function on* value', () => {
+    vi.stubGlobal('document', { createElement: () => ({ addEventListener() {}, setAttribute() {}, append() {} }) });
+    expect(() => h('button', { onClick: 'oops' as never })).toThrow(/onClick/);
+    expect(() => h('button', { onClick: () => {} })).not.toThrow();
+    expect(() => h('button', { onClick: null })).not.toThrow();
+  });
+});
+
+describe('blockedReason', () => {
+  it('names the silo-full reason for a ready crop', () => {
+    let s = newGame(1);
+    s = withTile(s, 6, 6, { kind: 'plot', crop: { id: 'spudroot', growth: 9, ready: true, daysReady: 0 } });
+    expect(blockedReason(s, 6, 6)).toBeNull();
+    s = { ...s, silo: { spudroot: config.siloStorage.base } };
+    expect(blockedReason(s, 6, 6)).toBe('Silo full');
+    expect(blockedReason(s, 0, 0)).toBeNull();
+  });
+});
+
+describe('price tracker', () => {
+  it('keeps previous-day prices across renders and day changes', () => {
+    const t = createPriceTracker();
+    const s = newGame(1);
+    t.observe(s);
+    expect(t.prev()).toEqual({});
+    t.observe(s);
+    const s2 = { ...s, day: s.day + 1, markets: { local: { ...s.markets.local, prices: { ...s.markets.local.prices, spudroot: 99 } } } };
+    t.observe(s2);
+    expect(t.prev().spudroot).toBe(s.markets.local.prices.spudroot);
+    t.observe(s2);
+    expect(t.prev().spudroot).toBe(s.markets.local.prices.spudroot);
+  });
+});

@@ -13,3 +13,11 @@ export function actionsForTile(state: GameState, x: number, y: number): Action[]
   candidates.push({ type: 'demolish', x, y });
   return candidates.filter((a) => apply(state, a).ok);
 }
+
+/** Why a ready crop on (x,y) cannot be harvested right now (e.g. "Silo full"), or null. */
+export function blockedReason(state: GameState, x: number, y: number): string | null {
+  const t = state.map.tiles[y * state.map.w + x];
+  if (!t?.crop?.ready) return null;
+  const r = apply(state, { type: 'harvest', x, y });
+  return r.ok ? null : r.error;
+}
