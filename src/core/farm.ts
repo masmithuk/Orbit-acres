@@ -57,7 +57,9 @@ export function harvest(state: GameState, a: Extract<Action, { type: 'harvest' }
   if (!t.crop.ready) return fail('Not ready');
   const id: CropId = t.crop.id;
   const yielded = config.crops[id].yield;
-  const stored = Math.max(0, Math.min(yielded, siloCapacity(state) - siloUsed(state)));
+  const space = Math.max(0, siloCapacity(state) - siloUsed(state));
+  if (space < 1) return fail('Silo full');
+  const stored = Math.min(yielded, space);
   const lost = yielded - stored;
   let next = withTile(
     { ...state, silo: { ...state.silo, [id]: (state.silo[id] ?? 0) + stored } },

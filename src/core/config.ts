@@ -1,4 +1,4 @@
-import type { CropId, GoodId } from './state';
+import type { CropId, GoodId, StructureType } from './state';
 
 export interface CropConfig {
   seedCost: number;
@@ -29,6 +29,14 @@ const cropsConfig = {
   },
 } satisfies Record<CropId, CropConfig>;
 
+export interface StructureConfig {
+  hp: number;
+  part?: GoodId;
+  range?: number;
+  dmg?: number;
+  antiAir?: boolean;
+}
+
 export const config = {
   map: { w: 16, h: 16 },
   /** Cleared start area, inclusive bounds. */
@@ -43,6 +51,15 @@ export const config = {
   rotAfterDays: 4,
   firstWaveDay: 6,
   crops: cropsConfig,
+  structures: {
+    farmhouse: { hp: 100 },
+    silo: { hp: 60 },
+    fence: { hp: 30, part: 'fencePart' },
+    turret: { hp: 40, part: 'turretKit', range: 3, dmg: 6 },
+    drone: { hp: 20, part: 'droneKit', range: 4, dmg: 4, antiAir: true },
+  } satisfies Record<StructureType, StructureConfig> as Record<StructureType, StructureConfig>,
+  /** Fraction of the part's base price refunded in cash on demolish. */
+  demolishRefund: 0.5,
   market: {
     spread: 0.15,
     meanRevert: 0.1,

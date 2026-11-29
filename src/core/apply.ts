@@ -1,4 +1,5 @@
 import { clearTile, harvest, plant } from './farm';
+import { build, demolish } from './structures';
 import { buy, sell } from './market';
 import type { Action, GameState, Result } from './state';
 
@@ -11,6 +12,10 @@ export function apply(state: GameState, action: Action): Result {
       return plant(state, action);
     case 'harvest':
       return harvest(state, action);
+    case 'build':
+      return build(state, action);
+    case 'demolish':
+      return demolish(state, action);
     case 'buy':
       return buy(state, action);
     case 'sell':

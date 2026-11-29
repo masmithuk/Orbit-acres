@@ -13,8 +13,8 @@ export function newGame(seed: number): GameState {
   }
   const fh = config.farmhouse;
   const silo = config.silo;
-  tiles[fh.y * w + fh.x] = { kind: 'structure', structure: { type: 'farmhouse', hp: 20 } };
-  tiles[silo.y * w + silo.x] = { kind: 'structure', structure: { type: 'silo', hp: 10 } };
+  tiles[fh.y * w + fh.x] = { kind: 'structure', structure: { type: 'farmhouse', hp: config.structures.farmhouse.hp } };
+  tiles[silo.y * w + silo.x] = { kind: 'structure', structure: { type: 'silo', hp: config.structures.silo.hp } };
   return {
     version: 1,
     seed,
