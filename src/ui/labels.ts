@@ -4,10 +4,8 @@ import { techModifiers } from '../core/tech';
 import { waveHint } from '../core/waves';
 import type { Action, AlienType, CropId, GameState, GoodId, StructureType, WaveSpec } from '../core/state';
 
-export const CROP_EMOJI: Record<CropId, string> = { spudroot: '🥔', glowgrain: '🌾', starberry: '🍓', voidmelon: '🍈' };
-export const STRUCTURE_EMOJI: Record<StructureType, string> = {
-  farmhouse: '🏠', silo: '🛢️', fence: '🧱', turret: '🔫', drone: '🛸',
-};
+export const CROP_EMOJI: Record<CropId, string> = config.display.cropEmoji;
+export const STRUCTURE_EMOJI: Record<StructureType, string> = config.display.structureEmoji;
 export const ALIEN_EMOJI: Record<AlienType, string> = { grunt: '👾', flyer: '🦇', raider: '🦀' };
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

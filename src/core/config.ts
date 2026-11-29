@@ -74,6 +74,12 @@ const tech = {
 
 export const config = {
   tech,
+  /** Display glyphs/names shared by the UI and the pure batch summaries. */
+  display: {
+    cropEmoji: { spudroot: '🥔', glowgrain: '🌾', starberry: '🍓', voidmelon: '🍈' } as Record<CropId, string>,
+    structureEmoji: { farmhouse: '🏠', silo: '🛢️', fence: '🧱', turret: '🔫', drone: '🛸' } as Record<StructureType, string>,
+    partName: { fencePart: '🧱 fence part', turretKit: '🔫 turret kit', droneKit: '🛸 drone kit', repairKit: '🔧 repair kit' } as Partial<Record<GoodId, string>>,
+  },
   /** Tech effect magnitudes (read via techModifiers). */
   techEffects: {
     yieldBonus: 1,
