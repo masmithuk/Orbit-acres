@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { apply } from '../../src/core/apply';
 import { newGame } from '../../src/core/newGame';
 import { config } from '../../src/core/config';
 import { capacityLine, storageSummary } from '../../src/ui/storageView';
@@ -71,5 +72,15 @@ describe('storageSummary', () => {
   });
   it('bigger silo tech raises the silo part', () => {
     expect(storageSummary({ ...s0, tech: ['biggerSilo'] }).silo).toBe(200);
+  });
+  it('Sell all on a produce row: cash rises by sellTotal, qty becomes 0, row disappears', () => {
+    const s = { ...s0, silo: { spudroot: 6, turretKit: 1 } };
+    const row = storageSummary(s).groups.find((g) => g.title === 'Produce')!.rows[0]!;
+    const r = apply(s, { type: 'sell', good: row.good, qty: row.qty });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.state.cash).toBeCloseTo(s.cash + row.sellTotal!);
+    expect(r.state.silo.spudroot ?? 0).toBe(0);
+    expect(storageSummary(r.state).groups.map((g) => g.title)).toEqual(['Parts']);
   });
 });

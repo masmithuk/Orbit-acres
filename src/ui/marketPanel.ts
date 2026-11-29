@@ -33,7 +33,7 @@ const TREND = { up: '▲', down: '▼', flat: '▬' } as const;
 
 export interface MarketPanel {
   el: HTMLElement;
-  /** Reset filters and pre-fill the search box (used by the storage view's "Market" link). */
+  /** Pre-fill the search box and show all chips (the sort is kept) (used by the storage view's "Market" link). */
   setSearch(text: string): void;
   render(
     state: GameState,
@@ -266,7 +266,7 @@ export function createMarketPanel(): MarketPanel {
     el,
     setSearch(text) {
       search.value = text;
-      setQuery({ ...DEFAULT_MARKET_QUERY, search: text });
+      setQuery({ search: text, chip: 'all' });
     },
     render(state, dispatch, prev, confirm) {
       cur = { state, dispatch, prev, confirm };

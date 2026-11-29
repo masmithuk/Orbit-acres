@@ -220,6 +220,10 @@ export function startApp(root: HTMLElement): void {
 
   /** Storage contents as a dialog (HUD tap); redrawn by render() while open, keeping scroll position. */
   function showStorage(): void {
+    if (state.battle || state.status !== 'playing') {
+      showToast('Battle in progress');
+      return;
+    }
     const scroll = overlay.querySelector('.storage-modal')?.scrollTop ?? 0;
     storageOpen = true;
     overlay.className = 'overlay modal-wrap';
