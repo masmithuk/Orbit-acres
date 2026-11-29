@@ -144,7 +144,7 @@ export function createMarketPanel(): MarketPanel {
       /** Set amount from a button: clamp, redraw. */
       const setN = (v: number) => { amounts.set(good, v); draw(); };
       const step = (label: string, d: number) =>
-        btn(label, { 'aria-label': `${d > 0 ? 'Add' : 'Subtract'} ${Math.abs(d)}`, 'data-testid': `step-${good}-${d}` },
+        btn(label, { 'aria-label': `${d > 0 ? 'Add' : 'Subtract'} ${Math.abs(d)} ${name}`, 'data-testid': `step-${good}-${d}` },
           () => setN(stepAmount(read(), d, clampMax())));
       const chg = h('span', { class: `chg ${arrow === '↑' ? 'up' : arrow === '↓' ? 'down' : ''}` }, `${arrow} ${Math.abs(pct).toFixed(1)}%`);
       const r = h('div', { class: 'good' },
@@ -196,12 +196,22 @@ export function createMarketPanel(): MarketPanel {
     render(state, dispatch, prev, confirm) {
       cur = { state, dispatch, prev, confirm };
       const active = document.activeElement;
-      if (active instanceof HTMLInputElement && el.contains(active)) {
-        // Typing: never rebuild (would drop focus/caret/typed text); refresh label text only.
-        syncs.get(active.dataset.good as GoodId)?.();
-        return;
-      }
+      const focused = active instanceof HTMLInputElement && el.contains(active) ? active : null;
+      const good = focused?.dataset.good as GoodId | undefined;
+      const raw = focused?.value ?? '';
+      let sel: [number | null, number | null] = [null, null];
+      try { sel = [focused?.selectionStart ?? null, focused?.selectionEnd ?? null]; } catch { /* number inputs may refuse */ }
       draw();
+      if (good) {
+        // Rebuilt everything (fresh prices, transit, forecast); put focus, typed text and caret back.
+        const input = el.querySelector<HTMLInputElement>(`input[data-good="${good}"]`);
+        if (input) {
+          input.value = raw;
+          input.focus();
+          try { if (sel[0] !== null && sel[1] !== null) input.setSelectionRange(sel[0], sel[1]); } catch { /* number inputs may refuse */ }
+          syncs.get(good)?.();
+        }
+      }
     },
   };
 }

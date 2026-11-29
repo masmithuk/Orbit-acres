@@ -99,6 +99,19 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   await expect(tile).toHaveClass(/tile-structure/);
   await expect(kitRow.locator('.good-name')).toHaveText(/×1/);
 
+  // A render while an amount input is focused must rebuild the market (fresh transit/prices) and keep focus + typed text.
+  const amt2 = page.getByTestId('amt-seed:spudroot');
+  await amt2.click();
+  await amt2.fill('7');
+  await page.locator('[data-testid=transit-row], [data-testid=transit-empty]').first().evaluate((e) => { (e as unknown as { __old: boolean }).__old = true; });
+  const dayBefore = Number((await page.getByTestId('hud-day').innerText()).replace(/\D/g, ''));
+  await page.getByTestId('ff').dispatchEvent('click'); // no blur: mimics iOS tap while the keyboard is up
+  await expect.poll(async () => Number((await page.getByTestId('hud-day').innerText()).replace(/\D/g, '')) > dayBefore || (await page.getByTestId('battle-bar').isVisible())).toBe(true);
+  await expect(page.locator('[data-testid=transit-row], [data-testid=transit-empty]').first()).not.toHaveJSProperty('__old', true);
+  await expect(amt2).toHaveValue('7');
+  await expect(amt2).toBeFocused();
+  await page.getByTestId('min-seed:spudroot').click();
+
   // Fast-forward to the wave.
   await fastForwardUntil(page, () => page.getByTestId('battle-bar').isVisible());
   await expect(page.getByTestId('battle-bar')).toBeVisible();
