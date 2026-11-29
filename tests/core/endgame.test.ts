@@ -84,3 +84,13 @@ describe('game over blocks actions', () => {
     expect(config.score.base).toBe(10000);
   });
 });
+
+describe('lowFunds', () => {
+  it('true only when cash < cheapest seed and nothing planted', async () => {
+    const { lowFunds } = await import('../../src/core/endgame');
+    expect(lowFunds(newGame(1))).toBe(false);
+    expect(lowFunds({ ...newGame(1), cash: 0 })).toBe(true);
+    const planted = withTile({ ...newGame(1), cash: 0 }, 6, 6, { kind: 'plot', crop: { id: 'spudroot', growth: 0, ready: false, daysReady: 0 } });
+    expect(lowFunds(planted)).toBe(false);
+  });
+});

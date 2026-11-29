@@ -25,6 +25,13 @@ export function waveAliens(state: GameState, index: number): WaveSpec['aliens'] 
   return mix.filter(([, count]) => count > 0).map(([type, count]) => ({ type, count }));
 }
 
+/** Extra guidance appended to a wave's warning text ('' when none). */
+export function waveHint(index: number): string {
+  if (index === 1) return config.guidance.wave1;
+  if (index === config.waves.flyerFromWave) return config.guidance.flyerWave;
+  return '';
+}
+
 /** Plans the wave after `state.nextWave` (treated as the wave just finished). */
 export function planNextWave(state: GameState): WaveSpec {
   const c = config.waves;

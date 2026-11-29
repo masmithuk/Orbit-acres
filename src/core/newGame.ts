@@ -23,13 +23,13 @@ export function newGame(seed: number): GameState {
     day: 1,
     cash: config.startCash,
     map: { w, h, tiles },
-    silo: { ...config.startSeeds },
+    silo: { ...config.startSeeds, ...config.startGoods },
     markets: { local: { prices: { ...config.market.basePrices }, shocks: [] } },
     tech: [],
     nextWave: { index: 1, day: config.waves.firstDay, aliens: [] },
     battle: null,
     status: 'playing',
-    log: [],
+    log: [config.guidance.landing(config.waves.firstDay)],
   };
   return { ...state, nextWave: { ...state.nextWave, aliens: waveAliens(state, 1) } };
 }

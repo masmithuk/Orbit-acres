@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { newGame } from '../../src/core/newGame';
 import { apply } from '../../src/core/apply';
 import { growCrops, tileAt } from '../../src/core/farm';
+import { siloUsed } from '../../src/core/storage';
 import { config } from '../../src/core/config';
 import type { GameState } from '../../src/core/state';
 
@@ -119,7 +120,7 @@ describe('harvest', () => {
 describe('harvest with full silo', () => {
   it('fails with Silo full and leaves the crop untouched when no space', () => {
     const { s } = grow(planted(), config.crops.spudroot.growDays);
-    const full: GameState = { ...s, silo: { ...s.silo, glowgrain: 100 - (s.silo['seed:spudroot'] ?? 0) } };
+    const full: GameState = { ...s, silo: { ...s.silo, glowgrain: 100 - siloUsed(s) } };
     const r = apply(full, { type: 'harvest', x: 6, y: 6 });
     expect(r).toEqual({ ok: false, error: 'Silo full' });
     expect(tileAt(full.map, 6, 6)?.kind).toBe('plot');
@@ -127,7 +128,7 @@ describe('harvest with full silo', () => {
   });
   it('partial fit stores what fits and logs the loss', () => {
     const { s } = grow(planted(), config.crops.spudroot.growDays);
-    const used = s.silo['seed:spudroot'] ?? 0;
+    const used = siloUsed(s);
     const almost: GameState = { ...s, silo: { ...s.silo, glowgrain: 100 - used - 1 } };
     const h = ok(almost, { type: 'harvest', x: 6, y: 6 });
     expect(h.silo.spudroot).toBe(1);

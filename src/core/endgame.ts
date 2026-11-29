@@ -5,10 +5,15 @@ import { techModifiers } from './tech';
 import type { CropId, GameEvent, GameState, GoodId } from './state';
 
 /** Cheapest seed the player can currently plant, at market buy price. */
-function cheapestSeed(state: GameState): number {
+export function cheapestSeed(state: GameState): number {
   const m = techModifiers(state);
   const crops = (Object.keys(config.crops) as CropId[]).filter((c) => c !== 'voidmelon' || m.voidmelon);
   return Math.min(...crops.map((c) => buyPrice(state, `seed:${c}`)));
+}
+
+/** True when cash can't buy a seed and nothing is planted: the player is close to bankruptcy. */
+export function lowFunds(state: GameState): boolean {
+  return state.cash < cheapestSeed(state) && !state.map.tiles.some((t) => t.crop);
 }
 
 /**

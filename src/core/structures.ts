@@ -1,7 +1,7 @@
 import { config, type StructureConfig } from './config';
-import { tileAt, withTile } from './farm';
+import { addLog, tileAt, withTile } from './farm';
 import { techModifiers } from './tech';
-import type { Action, GameState, Result } from './state';
+import type { Action, GameState, Result, StructureType } from './state';
 
 const fail = (error: string): Result => ({ ok: false, error });
 
@@ -9,15 +9,17 @@ export function build(state: GameState, a: Extract<Action, { type: 'build' }>): 
   const t = tileAt(state.map, a.x, a.y);
   if (!t) return fail('Out of bounds');
   const cfg = config.structures[a.structure] as StructureConfig | undefined;
-  if (!cfg || !cfg.part) return fail('Cannot build that');
+  const isSiloRebuild = a.structure === 'silo' && !state.map.tiles.some((x) => x.structure?.type === 'silo');
+  const part = isSiloRebuild ? config.siloRebuildPart : cfg?.part;
+  if (!cfg || !part) return fail('Cannot build that');
   if (t.kind !== 'cleared') return fail('Tile must be cleared');
   const mods = techModifiers(state);
   if (a.structure === 'drone' && !mods.drones) return fail('Requires research');
   const hp = a.structure === 'fence' ? cfg.hp * mods.fenceHpMult : cfg.hp;
-  const have = state.silo[cfg.part] ?? 0;
+  const have = state.silo[part] ?? 0;
   if (have < 1) return fail('No parts');
   const next = withTile(
-    { ...state, silo: { ...state.silo, [cfg.part]: have - 1 } },
+    { ...state, silo: { ...state.silo, [part]: have - 1 } },
     a.x,
     a.y,
     { kind: 'structure', structure: { type: a.structure, hp } },
@@ -33,4 +35,27 @@ export function demolish(state: GameState, a: Extract<Action, { type: 'demolish'
   if (!part) return fail('Cannot demolish that');
   const refund = config.market.basePrices[part] * config.demolishRefund;
   return { ok: true, state: withTile({ ...state, cash: state.cash + refund }, a.x, a.y, { kind: 'cleared' }) };
+}
+
+/** Max hp of a structure, including the reinforced-fence multiplier. */
+export function maxHp(state: GameState, type: StructureType): number {
+  return config.structures[type].hp * (type === 'fence' ? techModifiers(state).fenceHpMult : 1);
+}
+
+export function repair(state: GameState, a: Extract<Action, { type: 'repair' }>): Result {
+  const t = tileAt(state.map, a.x, a.y);
+  if (!t) return fail('Out of bounds');
+  if (state.battle) return fail('Battle in progress');
+  const s = t.structure;
+  if (!s || s.hp >= maxHp(state, s.type)) return fail('Not damaged');
+  const kits = state.silo.repairKit ?? 0;
+  if (kits < 1) return fail('No repair kit');
+  const hp = Math.min(maxHp(state, s.type), s.hp + config.repair.hpPerKit);
+  const next = withTile(
+    { ...state, silo: { ...state.silo, repairKit: kits - 1 } },
+    a.x,
+    a.y,
+    { ...t, structure: { ...s, hp } },
+  );
+  return { ok: true, state: addLog(next, `Repaired ${s.type} (${hp}/${maxHp(state, s.type)}).`) };
 }

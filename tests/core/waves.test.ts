@@ -102,3 +102,12 @@ describe('checkWave overshoot', () => {
     expect(checkWave({ ...s, day: s.nextWave.day - config.waves.warnDays - 1 }).events).toEqual([]);
   });
 });
+
+describe('wave guidance text', () => {
+  it('is appended per wave', async () => {
+    const { waveHint } = await import('../../src/core/waves');
+    expect(waveHint(1)).toBe('Build turrets; drones stop flyers.');
+    expect(waveHint(3)).toBe('Flyers ignore fences — research Drones.');
+    expect(waveHint(2)).toBe('');
+  });
+});

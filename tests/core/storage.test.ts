@@ -40,7 +40,7 @@ describe('storage', () => {
     const r = apply(readyPlot(newGame(1)), { type: 'harvest', x: 6, y: 6 });
     if (!r.ok) throw new Error(r.error);
     expect(r.state.silo.spudroot).toBe(4);
-    expect(r.state.log).toEqual([]);
+    expect(r.state.log).toEqual(newGame(1).log);
   });
 
   it('buy beyond capacity fails', () => {

@@ -87,6 +87,7 @@ export type Action =
   | { type: 'harvest'; x: number; y: number }
   | { type: 'build'; x: number; y: number; structure: StructureType }
   | { type: 'demolish'; x: number; y: number }
+  | { type: 'repair'; x: number; y: number }
   | { type: 'buy'; good: GoodId; qty: number }
   | { type: 'sell'; good: GoodId; qty: number }
   | { type: 'research'; tech: TechId }

@@ -9,6 +9,7 @@ export function siloUsed(state: GameState): number {
 
 /** Silo capacity including tech bonus. */
 export function siloCapacity(state: GameState): number {
+  if (!state.map.tiles.some((t) => t.structure?.type === 'silo')) return 0;
   return config.siloStorage.base + techModifiers(state).siloBonus;
 }
 

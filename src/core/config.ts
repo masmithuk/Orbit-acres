@@ -103,6 +103,18 @@ export const config = {
   ffMaxDays: 30,
   startCash: 500,
   startSeeds: { 'seed:spudroot': 4 } as const,
+  /** Extra starting goods so the first wave can be met with one turret. */
+  startGoods: { turretKit: 1 } as const,
+  /** Repair: hp restored per repair kit during Plan. */
+  repair: { hpPerKit: 25 },
+  /** A destroyed silo can be rebuilt on a cleared tile for one of this part. */
+  siloRebuildPart: 'turretKit' as GoodId,
+  guidance: {
+    landing: (day: number) => `Aliens land on day ${day}. Tap a cleared tile → Build turret.`,
+    wave1: 'Build turrets; drones stop flyers.',
+    flyerWave: 'Flyers ignore fences — research Drones.',
+    lowFunds: 'Low funds: sell goods or plant now — you lose if broke at day end.',
+  },
   clearCost: 20,
   rotAfterDays: 4,
   waves: {
