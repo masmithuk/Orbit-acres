@@ -15,11 +15,19 @@ export function siloUsed(state: GameState): number {
   return heldUnits(state.silo) + state.orders.reduce((sum, o) => sum + o.qty, 0);
 }
 
-/** Total storage capacity: silo (incl. tech bonus) if it stands, plus the farmhouse's houseCap while it stands. */
+/** Capacity of one standing silo, including the `biggerSilo` bonus. */
+export const perSiloCapacity = (state: GameState): number => config.siloStorage.base + techModifiers(state).siloBonus;
+
+/** Number of standing silos on the map. */
+export const siloCount = (state: GameState): number => state.map.tiles.filter((t) => t.structure?.type === 'silo').length;
+
+/** Farmhouse share of capacity: houseCap while the farmhouse stands, else 0. */
+export const houseCapacity = (state: GameState): number =>
+  state.map.tiles.some((t) => t.structure?.type === 'farmhouse') ? config.storage.houseCap : 0;
+
+/** Total storage capacity: houseCap (if the farmhouse stands) plus every standing silo (incl. tech bonus). */
 export function siloCapacity(state: GameState): number {
-  const has = (type: string) => state.map.tiles.some((t) => t.structure?.type === type);
-  const silo = has('silo') ? config.siloStorage.base + techModifiers(state).siloBonus : 0;
-  return silo + (has('farmhouse') ? config.storage.houseCap : 0);
+  return houseCapacity(state) + siloCount(state) * perSiloCapacity(state);
 }
 
 /**

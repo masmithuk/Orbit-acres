@@ -92,10 +92,11 @@ export const config = {
       turretKit: 'Bolt-together auto-turret. Aliens hate it.',
       droneKit: 'Little buzzy gun-bot. Flyers hate it.',
       repairKit: 'Tape, bolts and good intentions.',
+      siloKit: 'Flat-pack grain silo. Some assembly, much swearing.',
     } as Record<GoodId, string>,
     /** Crop alien attraction shown as Low (< med), Med (< high) or High. */
     attractionLevels: { med: 3, high: 6 },
-    partName: { fencePart: '🧱 fence part', turretKit: '🔫 turret kit', droneKit: '🛸 drone kit', repairKit: '🔧 repair kit' } as Partial<Record<GoodId, string>>,
+    partName: { fencePart: '🧱 fence part', turretKit: '🔫 turret kit', droneKit: '🛸 drone kit', repairKit: '🔧 repair kit', siloKit: '🛢️ silo kit' } as Partial<Record<GoodId, string>>,
   },
   /** Tech effect magnitudes (read via techModifiers). */
   techEffects: {
@@ -120,9 +121,9 @@ export const config = {
   startArea: { x0: 6, y0: 6, x1: 9, y1: 9 },
   farmhouse: { x: 7, y: 7 },
   silo: { x: 8, y: 7 },
-  /** Silo storage: base capacity and bonus per `biggerSilo` tech (Task 8 routes via techModifiers). */
   /** Farmhouse storage: always available while the farmhouse stands, even with no silo. */
   storage: { houseCap: 10 },
+  /** Storage per standing silo: base capacity plus the `biggerSilo` bonus (each silo gets it). */
   siloStorage: { base: 100, biggerSiloBonus: 100 },
   /** Max days a fast-forward runs before stopping. */
   ffMaxDays: 30,
@@ -132,8 +133,6 @@ export const config = {
   startGoods: { turretKit: 1 } as const,
   /** Repair: hp restored per repair kit during Plan. */
   repair: { hpPerKit: 25 },
-  /** A destroyed silo can be rebuilt on a cleared tile for one of this part. */
-  siloRebuildPart: 'turretKit' as GoodId,
   guidance: {
     landing: (day: number) => `Aliens land on day ${day}. Buy a turret kit, then tap a cleared ▫️ tile → Build turret.`,
     wave1: 'Build turrets; drones stop flyers.',
@@ -160,7 +159,7 @@ export const config = {
   crops: cropsConfig,
   structures: {
     farmhouse: { hp: 100 },
-    silo: { hp: 60 },
+    silo: { hp: 60, part: 'siloKit' },
     fence: { hp: 30, part: 'fencePart' },
     turret: { hp: 40, part: 'turretKit', range: 3, dmg: 6 },
     drone: { hp: 20, part: 'droneKit', range: 4, dmg: 4, antiAir: true },
@@ -212,6 +211,7 @@ export const config = {
       turretKit: 60,
       droneKit: 80,
       repairKit: 15,
+      siloKit: 150,
     } satisfies Record<GoodId, number> as Record<GoodId, number>,
     shocks: [
       { good: 'starberry', mult: 1.8, days: 4, text: 'Starberry craze: prices soar!' },

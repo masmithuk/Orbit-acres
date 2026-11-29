@@ -11,7 +11,6 @@ export function actionsForTile(state: GameState, x: number, y: number): Action[]
   for (const structure of Object.keys(config.structures) as StructureType[]) {
     if (config.structures[structure].part) candidates.push({ type: 'build', x, y, structure });
   }
-  candidates.push({ type: 'build', x, y, structure: 'silo' });
   candidates.push({ type: 'repair', x, y });
   candidates.push({ type: 'demolish', x, y });
   return candidates.filter((a) => apply(state, a).ok);
@@ -26,7 +25,7 @@ export function blockedReason(state: GameState, x: number, y: number): string | 
 }
 
 const BUY_SEEDS = 'Buy seeds to plant';
-const BUILD_PARTS: GoodId[] = ['fencePart', 'turretKit', 'droneKit'];
+const BUILD_PARTS: GoodId[] = ['fencePart', 'turretKit', 'droneKit', 'siloKit'];
 
 /**
  * Reasons why parts/seeds the player holds cannot be used on tile (x,y), de-duplicated, in

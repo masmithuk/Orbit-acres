@@ -49,21 +49,21 @@ describe('repair', () => {
   });
 });
 
-describe('silo rebuild', () => {
+describe('silo rebuild (no silo left)', () => {
   const noSilo = (kits = 1): GameState => {
     const s = withTile(newGame(1), 8, 7, { kind: 'cleared' });
-    return { ...s, silo: { ...s.silo, turretKit: kits } };
+    return { ...s, silo: { ...s.silo, siloKit: kits } };
   };
   it('capacity is just the house (10) with no silo', () => expect(siloCapacity(noSilo())).toBe(10));
-  it('a turretKit can be bought with no silo, then rebuilds the silo end-to-end', () => {
+  it('a siloKit can be bought with no silo, then rebuilds the silo end-to-end', () => {
     let s: GameState = withTile(newGame(1), 8, 7, { kind: 'cleared' });
     s = { ...s, cash: 1000, silo: {} };
-    const bought = apply(s, { type: 'buy', good: 'turretKit', qty: 1, supplier: 'orbital' });
+    const bought = apply(s, { type: 'buy', good: 'siloKit', qty: 1, supplier: 'orbital' });
     if (!bought.ok) throw new Error(bought.error);
-    expect(bought.state.silo.turretKit).toBeUndefined();
+    expect(bought.state.silo.siloKit).toBeUndefined();
     let landed = bought.state;
     for (let i = 0; i < 3; i++) landed = tick(landed).state;
-    expect(landed.silo.turretKit).toBe(1);
+    expect(landed.silo.siloKit).toBe(1);
     const built = apply(landed, { type: 'build', x: 8, y: 7, structure: 'silo' });
     if (!built.ok) throw new Error(built.error);
     expect(siloCapacity(built.state)).toBe(110);
@@ -72,17 +72,17 @@ describe('silo rebuild', () => {
     const s: GameState = { ...noSilo(0), cash: 100000, silo: {} };
     expect(apply(s, { type: 'buy', good: 'fencePart', qty: 11, supplier: 'orbital' })).toEqual({ ok: false, error: 'Silo full' });
   });
-  it('rebuilds on a cleared tile for one turretKit', () => {
+  it('rebuilds on a cleared tile for one siloKit', () => {
     const r = apply(noSilo(), { type: 'build', x: 8, y: 7, structure: 'silo' });
     if (!r.ok) throw new Error(r.error);
     expect(tileAt(r.state.map, 8, 7)?.structure).toEqual({ type: 'silo', hp: config.structures.silo.hp });
-    expect(r.state.silo.turretKit).toBe(0);
+    expect(r.state.silo.siloKit).toBe(0);
     expect(siloCapacity(r.state)).toBe(110);
   });
-  it('fails without a kit, or when a silo already exists', () => {
+  it('fails without a siloKit (a turretKit no longer works)', () => {
     expect(apply(noSilo(0), { type: 'build', x: 8, y: 7, structure: 'silo' }).ok).toBe(false);
-    const s = { ...newGame(1) };
-    expect(apply(s, { type: 'build', x: 6, y: 6, structure: 'silo' }).ok).toBe(false);
+    const t = { ...noSilo(0), silo: { turretKit: 1 } };
+    expect(apply(t, { type: 'build', x: 8, y: 7, structure: 'silo' }).ok).toBe(false);
   });
 });
 

@@ -42,7 +42,7 @@ describe('build', () => {
     expect(apply(s, { type: 'build', x: 7, y: 7, structure: 'fence' }).ok).toBe(false);
     expect(apply(s, { type: 'build', x: -1, y: 0, structure: 'fence' }).ok).toBe(false);
   });
-  it('cannot build farmhouse or silo', () => {
+  it('cannot build a farmhouse, nor a silo without a silo kit', () => {
     const s = withPart('fencePart');
     for (const t of ['farmhouse', 'silo'] as StructureType[]) {
       expect(apply(s, { type: 'build', x: 6, y: 6, structure: t }).ok).toBe(false);
@@ -66,10 +66,9 @@ describe('demolish', () => {
     expect(r.state.cash - b.state.cash).toBe(30);
     expect(tileAt(r.state.map, 6, 6)).toEqual({ kind: 'cleared' });
   });
-  it('cannot demolish farmhouse, silo, or non-structures', () => {
+  it('cannot demolish the farmhouse or non-structures', () => {
     const s = newGame(1);
     expect(apply(s, { type: 'demolish', x: 7, y: 7 }).ok).toBe(false);
-    expect(apply(s, { type: 'demolish', x: 8, y: 7 }).ok).toBe(false);
     expect(apply(s, { type: 'demolish', x: 6, y: 6 }).ok).toBe(false);
     expect(apply(s, { type: 'demolish', x: 99, y: 6 }).ok).toBe(false);
   });

@@ -2,7 +2,7 @@ import { config } from './config';
 import { tileAt } from './farm';
 import type { XY } from './path';
 import { pick } from './rng';
-import { heldUnits, trimSilo } from './storage';
+import { heldUnits, siloCapacity, trimSilo } from './storage';
 import { techModifiers } from './tech';
 import type {
   Action,
@@ -110,7 +110,7 @@ function damageStructure(sim: Sim, x: number, y: number, dmg: number, by: AlienT
   sim.b.losses.structuresLost.push(s.type);
   const event: BattleLossEvent = { kind: s.type, by };
   if (s.type === 'silo') {
-    const trimmed = trimSilo(sim.state.silo, config.storage.houseCap);
+    const trimmed = trimSilo(sim.state.silo, siloCapacity({ ...sim.state, map: sim.map }));
     sim.b.losses.goodsLost += trimmed.lost;
     sim.state = { ...sim.state, silo: trimmed.silo };
     event.goodsLost = trimmed.lost;
@@ -237,8 +237,7 @@ export function describeLosses(b: BattleState, map: GameMap): string[] {
     if (!evs.length) continue;
     const what = evs.length === 1 ? type[0]?.toUpperCase() + type.slice(1) : plural(evs.length, type);
     const goods = evs.reduce((n, e) => n + (e.goodsLost ?? 0), 0);
-    const kept = evs.reduce((n, e) => n + (e.goodsKept ?? 0), 0);
-    lines.push(`${what} destroyed by ${culprits(evs)}${type === 'silo' ? `: ${goods} goods lost (house kept ${kept})` : ''}`);
+    lines.push(`${what} destroyed by ${culprits(evs)}${type === 'silo' ? `: ${goods} goods lost` : ''}`);
   }
   const hasDrone = map.tiles.some((t) => t.structure?.type === 'drone');
   if (!hasDrone && events.some((e) => e.by === 'flyer')) {

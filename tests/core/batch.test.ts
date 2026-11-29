@@ -79,9 +79,9 @@ describe('builders', () => {
     expect(plantActions(s, tiles, 'spudroot').map(pos)).toEqual(['6,6', '9,9']);
     expect(buildActions(s, tiles, 'turret').map(pos)).toEqual(['6,6', '9,9']);
     expect(harvestActions(s, tiles).map(pos)).toEqual(['6,7']);
-    expect(demolishActions(s, tiles)).toEqual([]); // farmhouse and silo cannot be demolished
+    expect(demolishActions(s, tiles).map(pos)).toEqual(['8,7']); // the silo can be demolished, the farmhouse cannot
     const t2 = withTile(s, 9, 9, { kind: 'structure', structure: { type: 'fence', hp: 1 } });
-    expect(demolishActions(t2, tiles).map(pos)).toEqual(['9,9']);
+    expect(demolishActions(t2, tiles).map(pos)).toEqual(['8,7', '9,9']);
     expect(repairActions(t2, tiles).map(pos)).toEqual(['9,9']);
   });
 });

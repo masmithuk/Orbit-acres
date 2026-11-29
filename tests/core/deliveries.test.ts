@@ -161,7 +161,7 @@ describe('review fixes', () => {
     while (!s.battle!.done) s = battleStep(s);
     expect(s.silo).toEqual({ spudroot: 5 });
     expect(s.battle!.losses.goodsLost).toBe(0);
-    expect(s.battle!.losses.cause).toContain('Silo destroyed by raiders: 0 goods lost (house kept 5)');
+    expect(s.battle!.losses.cause).toContain('Silo destroyed by raiders: 0 goods lost');
     expect(s.orders).toHaveLength(1);
   });
 

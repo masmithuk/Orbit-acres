@@ -1,6 +1,6 @@
 import { config } from '../core/config';
 import { sellPrice } from '../core/market';
-import { heldUnits, siloCapacity } from '../core/storage';
+import { heldUnits, houseCapacity, perSiloCapacity, siloCapacity, siloCount } from '../core/storage';
 import { h } from './dom';
 import { goodLabel } from './labels';
 import type { CropId, GameState, GoodId } from '../core/state';
@@ -20,7 +20,9 @@ export interface StorageSummary {
   transit: { good: GoodId; label: string; qty: number; arrivesDay: number }[];
   /** Silo part of capacity (0 when no silo stands), farmhouse part, and their sum. */
   silo: number;
-  siloDestroyed: boolean;
+  /** Standing silos and the capacity of each. */
+  silos: number;
+  perSilo: number;
   house: number;
   cap: number;
   held: number;
@@ -58,7 +60,7 @@ export function storageSummary(state: GameState): StorageSummary {
       .sort((a, b) => plain(a.label).localeCompare(plain(b.label))),
   })).filter((g) => g.rows.length > 0);
   const cap = siloCapacity(state);
-  const house = state.map.tiles.some((t) => t.structure?.type === 'farmhouse') ? config.storage.houseCap : 0;
+  const house = houseCapacity(state);
   const silo = cap - house;
   const heldN = heldUnits(state.silo);
   const inTransit = state.orders.reduce((n, o) => n + o.qty, 0);
@@ -67,7 +69,8 @@ export function storageSummary(state: GameState): StorageSummary {
     groups,
     transit: state.orders.map((o) => ({ good: o.good, label: goodLabel(o.good), qty: o.qty, arrivesDay: o.arrivesDay })),
     silo,
-    siloDestroyed: !state.map.tiles.some((t) => t.structure?.type === 'silo'),
+    silos: siloCount(state),
+    perSilo: perSiloCapacity(state),
     house,
     cap,
     held: heldN,
@@ -79,7 +82,7 @@ export function storageSummary(state: GameState): StorageSummary {
 }
 
 export const capacityLine = (s: StorageSummary): string =>
-  `Silo ${s.siloDestroyed ? 'destroyed' : s.silo} + House ${s.house} = ${s.cap} · used ${s.used} (held ${s.held} + in transit ${s.inTransit}) · free ${s.free}`;
+  `${s.silos ? `Silos ${s.silos} × ${s.perSilo}` : 'No silo'} + House ${s.house} = ${s.cap} · used ${s.used} (held ${s.held} + in transit ${s.inTransit}) · free ${s.free}`;
 
 export interface StorageHandlers {
   onSellAll: (good: GoodId, qty: number) => void;

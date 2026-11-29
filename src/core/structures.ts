@@ -9,8 +9,7 @@ export function build(state: GameState, a: Extract<Action, { type: 'build' }>): 
   const t = tileAt(state.map, a.x, a.y);
   if (!t) return fail('Out of bounds');
   const cfg = config.structures[a.structure] as StructureConfig | undefined;
-  const isSiloRebuild = a.structure === 'silo' && !state.map.tiles.some((x) => x.structure?.type === 'silo');
-  const part = isSiloRebuild ? config.siloRebuildPart : cfg?.part;
+  const part = cfg?.part;
   if (!cfg || !part) return fail('Cannot build that');
   if (t.kind !== 'cleared') return fail('Tile must be cleared');
   const mods = techModifiers(state);

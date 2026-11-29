@@ -74,7 +74,7 @@ describe('actionsForTile', () => {
   });
 });
 
-describe('repair and silo rebuild offers', () => {
+describe('repair and silo build offers', () => {
   it('offers repair on a damaged structure with a kit, labelled with hp', () => {
     let s = newGame(1);
     s = withTile({ ...s, silo: { ...s.silo, repairKit: 1 } }, 7, 7, { kind: 'structure', structure: { type: 'farmhouse', hp: 40 } });
@@ -83,11 +83,14 @@ describe('repair and silo rebuild offers', () => {
     expect(describeTile(s, 7, 7)).toContain('hp 40/100');
     expect(types(newGame(1), 7, 7)).not.toContain('repair');
   });
-  it('offers silo rebuild only when no silo exists', () => {
-    const s = withTile(newGame(1), 8, 7, { kind: 'cleared' });
-    expect(actionsForTile(s, 8, 7)).toContainEqual({ type: 'build', x: 8, y: 7, structure: 'silo' });
-    expect(types(newGame(1), 6, 6)).not.toContain('build-silo');
+  it('offers Build silo on any cleared tile only while a silo kit is held', () => {
+    const s = { ...newGame(1), silo: { siloKit: 1 } };
+    expect(actionsForTile(s, 6, 6)).toContainEqual({ type: 'build', x: 6, y: 6, structure: 'silo' });
+    expect(actionLabel(s, { type: 'build', x: 6, y: 6, structure: 'silo' })).toBe('Build 🛢️ silo');
     expect(actionsForTile(newGame(1), 6, 6).some((a) => a.type === 'build' && a.structure === 'silo')).toBe(false);
+  });
+  it('offers demolish on the silo', () => {
+    expect(actionsForTile(newGame(1), 8, 7)).toContainEqual({ type: 'demolish', x: 8, y: 7 });
   });
 });
 
@@ -110,7 +113,7 @@ describe('unusableReasons', () => {
     const s = held(newGame(1), { fencePart: 1 });
     const plot = withTile(s, 6, 6, { kind: 'plot', crop: { id: 'spudroot', growth: 0, ready: false, daysReady: 0 } });
     expect(unusableReasons(plot, 6, 6)).toEqual(['Tile occupied']);
-    expect(unusableReasons(s, 8, 7)).toEqual(['Tile occupied']);
+    expect(unusableReasons(s, 7, 7)).toEqual(['Tile occupied']);
   });
 
   it('never says Tile occupied while the tile has actions (ready crop -> Harvest)', () => {

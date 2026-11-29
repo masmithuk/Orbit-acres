@@ -1,5 +1,5 @@
 export type CropId = 'spudroot' | 'glowgrain' | 'starberry' | 'voidmelon';
-export type GoodId = CropId | `seed:${CropId}` | 'fencePart' | 'turretKit' | 'droneKit' | 'repairKit';
+export type GoodId = CropId | `seed:${CropId}` | 'fencePart' | 'turretKit' | 'droneKit' | 'repairKit' | 'siloKit';
 export type StructureType = 'farmhouse' | 'silo' | 'fence' | 'turret' | 'drone';
 export type AlienType = 'grunt' | 'flyer' | 'raider';
 export type TechId = string; // ids defined in config.tech
@@ -61,7 +61,7 @@ export interface BattleLossEvent {
   kind: 'crop' | StructureType;
   by: AlienType;
   goodsLost?: number;
-  /** Units still held after a silo loss (min(held, houseCap)). */
+  /** Units still held after a silo loss (trimmed to the remaining capacity). */
   goodsKept?: number;
 }
 export interface BattleState {

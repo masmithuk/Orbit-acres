@@ -49,6 +49,10 @@ describe('goodInfo', () => {
     expect(goodInfo(s0, 'droneKit').stats).toBe('Builds a drone pad · range 4 · damage 4 · hits flyers only · needs Drones research');
     expect(goodInfo(withTech('drones'), 'droneKit').stats).toBe('Builds a drone pad · range 4 · damage 4 · hits flyers only');
   });
+  it('silo kit storage follows biggerSilo', () => {
+    expect(goodInfo(s0, 'siloKit').stats).toBe('Builds a silo · +100 storage · HP 60');
+    expect(goodInfo(withTech('biggerSilo'), 'siloKit').stats).toBe('Builds a silo · +200 storage · HP 60');
+  });
   it('repair kit', () => {
     expect(goodInfo(s0, 'repairKit').stats).toBe('Repairs a structure by +25 hp');
   });
@@ -64,8 +68,9 @@ describe('structureInfo (built tiles)', () => {
     expect(structureInfo(s0, 'drone', 20)).toBe('Drone pad · range 4 · damage 4 · hits flyers only · hp 20/20');
     expect(structureInfo(withTech('reinforcedFence'), 'fence', 30)).toBe('Fence · blocks walkers · hp 30/60');
   });
-  it('farmhouse and silo have no info line', () => {
+  it('farmhouse has no info line; silo shows its storage', () => {
     expect(structureInfo(s0, 'farmhouse', 100)).toBe('');
-    expect(structureInfo(s0, 'silo', 60)).toBe('');
+    expect(structureInfo(s0, 'silo', 30)).toBe('Silo · +100 storage · hp 30/60');
+    expect(structureInfo(withTech('biggerSilo'), 'silo', 60)).toBe('Silo · +200 storage · hp 60/60');
   });
 });

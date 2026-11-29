@@ -336,7 +336,7 @@ test('storage view: silo tile and HUD label show contents, capacity and Market l
   await page.locator('.tile[data-x="8"][data-y="7"]').click();
   const view = page.getByTestId('tile-panel').getByTestId('storage-view');
   await expect(view).toContainText('Spudroot seed ×4');
-  await expect(view).toContainText(/Silo 100 \+ House 10 = 110 · used 5 \(held 5 \+ in transit 0\) · free 105/);
+  await expect(view).toContainText(/Silos 1 × 100 \+ House 10 = 110 · used 5 \(held 5 \+ in transit 0\) · free 105/);
   await page.locator('.tile[data-x="7"][data-y="7"]').click();
   await expect(page.getByTestId('tile-panel').getByTestId('storage-view')).toContainText('Turret kit ×1');
 
@@ -347,7 +347,33 @@ test('storage view: silo tile and HUD label show contents, capacity and Market l
   await page.getByTestId('hud-storage').click();
   const dlg = page.getByTestId('storage-dialog');
   await expect(dlg).toContainText('Spudroot seed ×4');
-  await expect(dlg).toContainText('Silo 100 + House 10 = 110');
+  await expect(dlg).toContainText('Silos 1 × 100 + House 10 = 110');
   await page.getByTestId('storage-close').click();
   await expect(dlg).toBeHidden();
+});
+
+test('silo kit: buy from Kepler, delivered next day, build a second silo, HUD capacity rises by 100', async ({ page }) => {
+  await page.goto('/?seed=42');
+  await page.getByTestId('new-run').click();
+  const hud = page.getByTestId('hud-storage');
+  const capOf = async () => Number((await hud.innerText()).split('/')[1]);
+  const capBefore = await capOf();
+
+  const kitRow = page.locator('.good', { hasText: 'Silo kit' });
+  await expect(kitRow.getByTestId('info-siloKit')).toContainText('Builds a silo · +100 storage · HP 60');
+  await page.getByTestId('chip-siloKit-kepler').click();
+  await page.getByTestId('buy-siloKit').click();
+  await expect(page.getByTestId('confirm-dialog')).toContainText(/Silo kit from Kepler Depot .*\(in 1 day\)/);
+  await page.getByTestId('confirm-buy').click();
+  await expect(page.getByTestId('hud-transit')).toHaveText('📦 1 arriving');
+  await nextDayUntil(page, async () => (await page.getByTestId('hud-transit').count()) === 0);
+  await expect(kitRow.locator('.good-name')).toHaveText(/×1/);
+
+  const tile = page.locator('.tile[data-x="6"][data-y="6"]');
+  await tile.click();
+  await page.getByTestId('tile-panel').getByRole('button', { name: /^Build .*silo/ }).click();
+  await expect(tile).toHaveClass(/tile-structure/);
+  expect(await capOf()).toBe(capBefore + 100);
+  await tile.click();
+  await expect(page.getByTestId('tile-panel').getByTestId('storage-cap')).toContainText(/^Silos 2 × 100 \+ House 10 = 210/);
 });

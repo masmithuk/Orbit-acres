@@ -1,4 +1,5 @@
 import { config } from '../core/config';
+import { perSiloCapacity } from '../core/storage';
 import { maxHp } from '../core/structures';
 import { TECH_GATED_GOODS, techModifiers } from '../core/tech';
 import type { CropId, GameState, GoodId, StructureType } from '../core/state';
@@ -33,13 +34,15 @@ export function goodInfo(state: GameState, good: GoodId): { flavour: string; sta
     stats = `Builds a turret · range ${turret.range} · damage ${turret.dmg! * m.turretDmgMult} · hits walkers & raiders`;
   } else if (good === 'droneKit') {
     stats = `Builds a drone pad · range ${drone.range} · damage ${drone.dmg} · hits flyers only${gate(good)}`;
+  } else if (good === 'siloKit') {
+    stats = `Builds a silo · +${perSiloCapacity(state)} storage · HP ${config.structures.silo.hp}`;
   } else if (good === 'repairKit') {
     stats = `Repairs a structure by +${config.repair.hpPerKit} hp`;
   }
   return { flavour, stats };
 }
 
-/** Stats line for a built structure tile ("Turret · range 3 · damage 6 · hp 25/40"); empty for farmhouse and silo. */
+/** Stats line for a built structure tile ("Turret · range 3 · damage 6 · hp 25/40"); empty for the farmhouse. */
 export function structureInfo(state: GameState, type: StructureType, hp: number): string {
   const m = techModifiers(state);
   const { turret, drone } = config.structures;
@@ -47,6 +50,7 @@ export function structureInfo(state: GameState, type: StructureType, hp: number)
   switch (type) {
     case 'fence': return `Fence · blocks walkers · ${tail}`;
     case 'turret': return `Turret · range ${turret.range} · damage ${turret.dmg! * m.turretDmgMult} · ${tail}`;
+    case 'silo': return `Silo · +${perSiloCapacity(state)} storage · ${tail}`;
     case 'drone': return `Drone pad · range ${drone.range} · damage ${drone.dmg} · hits flyers only · ${tail}`;
     default: return '';
   }

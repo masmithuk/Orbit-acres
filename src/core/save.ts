@@ -49,7 +49,14 @@ export function deserialize(raw: string | null): LoadResult {
     return { error: 'corrupt' };
   }
   if (d.version === 1) data = { ...d, version: 2, orders: [], nextOrderId: 1 };
-  return { state: data as GameState };
+  return { state: withAllPrices(data as GameState) };
+}
+
+/** Fills any good missing from the local market (e.g. one added after the save) with its base price. */
+function withAllPrices(s: GameState): GameState {
+  const local = s.markets.local;
+  const prices = { ...config.market.basePrices, ...local.prices };
+  return { ...s, markets: { ...s.markets, local: { ...local, prices } } };
 }
 
 export interface LeaderboardEntry { score: number; day: number; won: boolean; at: string }

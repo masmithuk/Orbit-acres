@@ -26,7 +26,9 @@ describe('storageSummary', () => {
     expect(r.inTransit).toBe(0);
     expect(r.used).toBe(5);
     expect(r.free).toBe(105);
-    expect(capacityLine(r)).toBe('Silo 100 + House 10 = 110 · used 5 (held 5 + in transit 0) · free 105');
+    expect(r.silos).toBe(1);
+    expect(r.perSilo).toBe(100);
+    expect(capacityLine(r)).toBe('Silos 1 × 100 + House 10 = 110 · used 5 (held 5 + in transit 0) · free 105');
   });
   it('groups Seeds / Parts / Produce, sorted by name, crops carry spoil %', () => {
     const s = { ...s0, silo: { spudroot: 3, starberry: 2, glowgrain: 0, 'seed:starberry': 1, repairKit: 2, fencePart: 1 } };
@@ -56,12 +58,19 @@ describe('storageSummary', () => {
     expect(r.free).toBe(98);
     expect(capacityLine(r)).toContain('used 12 (held 5 + in transit 7) · free 98');
   });
-  it('no silo: silo part 0, "destroyed" in the line', () => {
+  it('no silo: silo part 0, "No silo" in the line', () => {
     const r = storageSummary(without(s0, 'silo'));
     expect(r.silo).toBe(0);
-    expect(r.siloDestroyed).toBe(true);
+    expect(r.silos).toBe(0);
     expect(r.cap).toBe(10);
-    expect(capacityLine(r)).toBe('Silo destroyed + House 10 = 10 · used 5 (held 5 + in transit 0) · free 5');
+    expect(capacityLine(r)).toBe('No silo + House 10 = 10 · used 5 (held 5 + in transit 0) · free 5');
+  });
+  it('two silos with biggerSilo: "Silos 2 × 200 + House 10"', () => {
+    const tiles = s0.map.tiles.slice();
+    tiles[6 * s0.map.w + 6] = { kind: 'structure', structure: { type: 'silo', hp: 60 } };
+    const r = storageSummary({ ...s0, tech: ['biggerSilo'], map: { ...s0.map, tiles } });
+    expect(r.silo).toBe(400);
+    expect(capacityLine(r)).toMatch(/^Silos 2 × 200 \+ House 10 = 410 · /);
   });
   it('empty state', () => {
     const r = storageSummary({ ...s0, silo: {} });

@@ -82,7 +82,7 @@ export function repairActions(state: GameState, tiles: TilePos[]): Action[] {
   return [...damaged.filter(isHouse), ...damaged.filter((p) => !isHouse(p))].map(({ x, y }) => ({ type: 'repair', x, y }));
 }
 
-/** Structures among `tiles` that can be demolished (those built from a part; not farmhouse or silo). */
+/** Structures among `tiles` that can be demolished (those built from a part, silos included; not the farmhouse). */
 export function demolishActions(state: GameState, tiles: TilePos[]): Action[] {
   return pick(state, tiles, (t) => t.kind === 'structure' && t.structure !== undefined && !!config.structures[t.structure.type].part)
     .map(({ x, y }) => ({ type: 'demolish', x, y }));

@@ -165,7 +165,7 @@ describe('battle', () => {
     expect(battle(s).farmer).toEqual({ x: 7, y: 6 });
   });
 
-  it('a raider damages the silo, and losing the silo keeps only the house cap', () => {
+  it('a raider damages the only silo, and losing it keeps only the house cap', () => {
     let s = newGame(1);
     s = { ...s, silo: { 'seed:spudroot': 4, spudroot: 19 } };
     s = startBattle(wave(s, [{ type: 'raider', count: 3 }]));
@@ -182,7 +182,7 @@ describe('battle', () => {
     // 23 units: spudroot (crop) removed first, 13 of 19 gone; seeds kept.
     expect(s.silo).toEqual({ 'seed:spudroot': 4, spudroot: 6 });
     expect(b.losses.goodsLost).toBe(13);
-    expect(b.losses.cause).toContain('Silo destroyed by raiders: 13 goods lost (house kept 10)');
+    expect(b.losses.cause).toContain('Silo destroyed by raiders: 13 goods lost');
   });
 
   it('cause line reports units actually kept when fewer than the house cap are held', () => {
@@ -190,7 +190,8 @@ describe('battle', () => {
     s = { ...s, silo: { spudroot: 3 } };
     s = startBattle(wave(s, [{ type: 'raider', count: 3 }]));
     while (!battle(s).done) s = battleStep(s);
-    expect(battle(s).losses.cause).toContain('Silo destroyed by raiders: 0 goods lost (house kept 3)');
+    expect(battle(s).losses.cause).toContain('Silo destroyed by raiders: 0 goods lost');
+    expect(battle(s).tally.events.find((e) => e.kind === 'silo')?.goodsKept).toBe(3);
   });
 
   it('silo destruction removes crops first (config order), then other goods by key order', () => {

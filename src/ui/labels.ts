@@ -38,9 +38,7 @@ export function actionLabel(state: GameState, a: Action): string {
     case 'harvest':
       return 'Harvest';
     case 'build':
-      return a.structure === 'silo'
-        ? `Rebuild ${STRUCTURE_EMOJI.silo} silo (1 turret kit)`
-        : `Build ${STRUCTURE_EMOJI[a.structure]} ${a.structure}`;
+      return `Build ${STRUCTURE_EMOJI[a.structure]} ${a.structure}`;
     case 'repair':
       return `Repair (+${config.repair.hpPerKit} hp, 1 kit)`;
     case 'demolish':
