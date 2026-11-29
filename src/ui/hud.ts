@@ -1,4 +1,5 @@
 import { config } from '../core/config';
+import { lowFunds } from '../core/endgame';
 import { siloCapacity, siloUsed } from '../core/storage';
 import { h } from './dom';
 import { describeWave } from './labels';
@@ -16,6 +17,7 @@ export function renderHud(el: HTMLElement, s: GameState): void {
     h('div', { class: `hud-row wave${warned ? ' warn' : ''}` },
       h('span', null, `Next wave in ${daysLeft} day${daysLeft === 1 ? '' : 's'} (wave ${s.nextWave.index})`),
     ),
+    ...(lowFunds(s) ? [h('div', { class: 'hud-low', role: 'alert', 'data-testid': 'hud-low' }, config.guidance.lowFunds)] : []),
     ...(warned ? [h('div', { class: 'hud-preview' }, describeWave(s.nextWave, daysLeft))] : []),
   );
 }

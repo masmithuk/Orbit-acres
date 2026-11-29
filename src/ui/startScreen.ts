@@ -11,6 +11,7 @@ export function renderStartScreen(opts: {
   return h('div', { class: 'modal', role: 'dialog' },
     h('h1', null, 'Orbit Acres'),
     h('p', null, 'Farm the stars. Trade the harvest. Survive the aliens. Buy a ticket home.'),
+    h('p', { class: 'rule' }, 'Rules: lose if the farmhouse falls or you go broke with nothing planted at day end. Win by buying the ticket home.'),
     opts.notice ? h('p', { class: 'note' }, opts.notice) : null,
     h('button', { class: 'sheet-btn', 'data-testid': 'new-run', onClick: opts.onNew }, 'New run'),
     opts.canContinue ? h('button', { class: 'sheet-btn', 'data-testid': 'continue', onClick: opts.onContinue }, 'Continue') : null,

@@ -1,5 +1,7 @@
 import { config } from '../core/config';
+import { maxHp } from '../core/structures';
 import { techModifiers } from '../core/tech';
+import { waveHint } from '../core/waves';
 import type { Action, AlienType, CropId, GameState, GoodId, StructureType, WaveSpec } from '../core/state';
 
 export const CROP_EMOJI: Record<CropId, string> = { spudroot: '🥔', glowgrain: '🌾', starberry: '🍓', voidmelon: '🍈' };
@@ -25,7 +27,8 @@ export function goodLabel(good: GoodId): string {
 
 export function describeWave(w: WaveSpec, daysLeft: number): string {
   const mix = w.aliens.map((a) => `${a.count} ${a.type}${a.count > 1 ? 's' : ''}`).join(', ');
-  return `Wave ${w.index} in ${daysLeft} day${daysLeft === 1 ? '' : 's'}: ${mix}`;
+  const hint = waveHint(w.index);
+  return `Wave ${w.index} in ${daysLeft} day${daysLeft === 1 ? '' : 's'}: ${mix}${hint ? `. ${hint}` : ''}`;
 }
 
 export function actionLabel(state: GameState, a: Action): string {
@@ -37,7 +40,11 @@ export function actionLabel(state: GameState, a: Action): string {
     case 'harvest':
       return 'Harvest';
     case 'build':
-      return `Build ${STRUCTURE_EMOJI[a.structure]} ${a.structure}`;
+      return a.structure === 'silo'
+        ? `Rebuild ${STRUCTURE_EMOJI.silo} silo (1 turret kit)`
+        : `Build ${STRUCTURE_EMOJI[a.structure]} ${a.structure}`;
+    case 'repair':
+      return `Repair (+${config.repair.hpPerKit} hp, 1 kit)`;
     case 'demolish':
       return 'Demolish (refund half)';
     default:
@@ -55,6 +62,6 @@ export function describeTile(state: GameState, x: number, y: number): string {
     const status = t.crop.ready ? 'ready to harvest' : `growing ${t.crop.growth}/${need}`;
     return `${CROP_EMOJI[t.crop.id]} ${cap(t.crop.id)}, ${status}`;
   }
-  if (t.structure) return `${STRUCTURE_EMOJI[t.structure.type]} ${cap(t.structure.type)}, hp ${t.structure.hp}`;
+  if (t.structure) return `${STRUCTURE_EMOJI[t.structure.type]} ${cap(t.structure.type)}, hp ${t.structure.hp}/${maxHp(state, t.structure.type)}`;
   return '';
 }

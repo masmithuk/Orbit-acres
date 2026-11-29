@@ -3,6 +3,7 @@ import { newGame } from '../../src/core/newGame';
 import { apply } from '../../src/core/apply';
 import { withTile } from '../../src/core/farm';
 import { actionsForTile } from '../../src/ui/contextActions';
+import { actionLabel, describeTile } from '../../src/ui/labels';
 import type { GameState } from '../../src/core/state';
 
 const ok = (s: GameState, a: Parameters<typeof apply>[1]): GameState => {
@@ -22,9 +23,13 @@ describe('actionsForTile', () => {
     expect(actionsForTile(s, 0, 0)).toEqual([]);
   });
 
-  it('cleared tile offers plant only for crops with seeds, no build without parts', () => {
+  it('cleared tile offers plant for seeded crops and the starting turret, no other build', () => {
     const s = newGame(1);
-    expect(actionsForTile(s, 6, 6)).toEqual([{ type: 'plant', x: 6, y: 6, crop: 'spudroot' }]);
+    expect(actionsForTile(s, 6, 6)).toEqual([
+      { type: 'plant', x: 6, y: 6, crop: 'spudroot' },
+      { type: 'build', x: 6, y: 6, structure: 'turret' },
+    ]);
+    expect(actionsForTile({ ...s, silo: { 'seed:spudroot': 4 } }, 6, 6)).toEqual([{ type: 'plant', x: 6, y: 6, crop: 'spudroot' }]);
   });
 
   it('cleared tile offers build for structures whose part is in the silo', () => {
@@ -65,5 +70,22 @@ describe('actionsForTile', () => {
     const s = newGame(1);
     expect(actionsForTile(s, -1, 0)).toEqual([]);
     expect(actionsForTile({ ...s, status: 'lost' }, 0, 0)).toEqual([]);
+  });
+});
+
+describe('repair and silo rebuild offers', () => {
+  it('offers repair on a damaged structure with a kit, labelled with hp', () => {
+    let s = newGame(1);
+    s = withTile({ ...s, silo: { ...s.silo, repairKit: 1 } }, 7, 7, { kind: 'structure', structure: { type: 'farmhouse', hp: 40 } });
+    expect(actionsForTile(s, 7, 7)).toContainEqual({ type: 'repair', x: 7, y: 7 });
+    expect(actionLabel(s, { type: 'repair', x: 7, y: 7 })).toBe('Repair (+25 hp, 1 kit)');
+    expect(describeTile(s, 7, 7)).toContain('hp 40/100');
+    expect(types(newGame(1), 7, 7)).not.toContain('repair');
+  });
+  it('offers silo rebuild only when no silo exists', () => {
+    const s = withTile(newGame(1), 8, 7, { kind: 'cleared' });
+    expect(actionsForTile(s, 8, 7)).toContainEqual({ type: 'build', x: 8, y: 7, structure: 'silo' });
+    expect(types(newGame(1), 6, 6)).not.toContain('build-silo');
+    expect(actionsForTile(newGame(1), 6, 6).some((a) => a.type === 'build' && a.structure === 'silo')).toBe(false);
   });
 });

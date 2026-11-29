@@ -1,5 +1,4 @@
 import { apply } from '../core/apply';
-import { battleStep } from '../core/battle';
 import { config } from '../core/config';
 import { score } from '../core/endgame';
 import { fastForward } from '../core/fastForward';
@@ -9,6 +8,7 @@ import { addEntry, deserialize } from '../core/save';
 import { GridFarmView } from '../view/GridFarmView';
 import type { FarmView } from '../view/FarmView';
 import { bootState, CORRUPT_NOTICE, pickSeed } from './boot';
+import { stepBattleFlow } from './battleFlow';
 import { createBattleBar } from './battleScreen';
 import { actionsForTile, blockedReason } from './contextActions';
 import { h } from './dom';
@@ -140,8 +140,9 @@ export function startApp(root: HTMLElement): void {
   }
 
   function stepBattle(): void {
-    state = battleStep(state);
-    if (state.battle?.done) stopTimer();
+    const r = stepBattleFlow(state, saveGame);
+    state = r.state;
+    if (r.finished) stopTimer();
     render();
   }
 
@@ -241,6 +242,7 @@ export function startApp(root: HTMLElement): void {
     state = next;
     closeSheet();
     saveGame(state);
+    if (!opts.resumed && next.battle === null && next.day === 1) ticker.push([config.guidance.landing(next.nextWave.day)]);
     render();
     if (opts.notice) showToast(opts.notice);
   }

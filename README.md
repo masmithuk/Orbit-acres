@@ -18,4 +18,5 @@ e2e uses `/usr/bin/google-chrome` if present, otherwise Playwright's chromium (`
 - Tech tab: research upgrades. Log tab: recent events.
 - Fast-forward advances days until something happens. Watch the HUD for the next wave and its preview.
 - During a wave, use the battle bar to call a flare or a neighbour, or toggle x1/x2 speed. Check the results, then continue.
-- Lose if you go bankrupt or the farmhouse falls; win by buying the ticket home. Your progress autosaves; use Continue on the start screen.
+- Damaged structures need repair kits (Market tab, then tap the structure) during the Plan phase.
+- Lose if you go bankrupt (cash below a seed with nothing planted at day end) or the farmhouse falls; win by buying the ticket home. Your progress autosaves; use Continue on the start screen.
