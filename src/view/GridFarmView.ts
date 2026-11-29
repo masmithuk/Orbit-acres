@@ -15,6 +15,7 @@ function tileGlyph(t: Tile): string {
 export class GridFarmView implements FarmView {
   private grid: HTMLElement | null = null;
   private cells: HTMLElement[] = [];
+  private selected: { x: number; y: number } | null = null;
   private tap: ((x: number, y: number) => void) | null = null;
 
   mount(el: HTMLElement): void {
@@ -38,13 +39,18 @@ export class GridFarmView implements FarmView {
     }
     const aliens = new Map<number, string>();
     for (const a of battle?.aliens ?? []) aliens.set(a.y * w + a.x, ALIEN_EMOJI[a.type]);
+    const sel = this.selected;
     tiles.forEach((t, i) => {
       const cell = this.cells[i];
       if (!cell) return;
       const glyph = aliens.get(i) ?? tileGlyph(t);
       if (cell.textContent !== glyph) cell.textContent = glyph;
-      cell.className = `tile tile-${t.kind}${t.crop?.ready ? ' ready' : ''}`;
+      cell.className = `tile tile-${t.kind}${t.crop?.ready ? ' ready' : ''}${sel && sel.x === i % w && sel.y === Math.floor(i / w) ? ' selected' : ''}`;
     });
+  }
+
+  setSelected(pos: { x: number; y: number } | null): void {
+    this.selected = pos;
   }
 
   onTileTap(cb: (x: number, y: number) => void): void {

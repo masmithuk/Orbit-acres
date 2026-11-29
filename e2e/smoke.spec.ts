@@ -10,7 +10,11 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   const tile = page.locator('.tile[data-x="5"][data-y="6"]');
   const cashBefore = await cashNow(page);
   await tile.click();
-  await page.getByRole('button', { name: /^Clear land/ }).click();
+  await expect(tile).toHaveClass(/selected/);
+  await expect(page.getByTestId('tile-panel')).toBeVisible();
+  await page.getByTestId('tile-panel').getByRole('button', { name: /^Clear land/ }).click();
+  await expect(page.getByTestId('tile-panel')).toBeHidden();
+  await expect(tile).not.toHaveClass(/selected/);
   await expect(tile).toHaveClass(/tile-cleared/);
   expect(await cashNow(page)).toBeLessThan(cashBefore);
 
@@ -31,16 +35,17 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
 
   // Plant it.
   await tile.click();
-  await page.getByRole('button', { name: /^Plant .*Spudroot/ }).click();
+  await page.getByTestId('tile-panel').getByRole('button', { name: /^Plant .*Spudroot/ }).click();
   await expect(tile).toHaveClass(/tile-plot/);
 
   // Fast-forward until ready, then harvest.
   await fastForwardUntil(page, () => tile.evaluate((el) => el.classList.contains('ready')));
   await tile.click();
-  await page.getByRole('button', { name: 'Harvest' }).click();
+  await page.getByTestId('tile-panel').getByRole('button', { name: 'Harvest' }).click();
 
   // Sell the harvest.
   const cropRow = page.locator('.good', { hasText: /Spudroot ×/ }).filter({ hasNotText: 'seed' });
+  await expect(cropRow.getByRole('button', { name: /^Buy / })).toHaveCount(0); // produce is sell-only
   const cashPreSell = await cashNow(page);
   await cropRow.getByRole('button', { name: /^Sell / }).click(); // sells immediately, no confirm
   expect(await cashNow(page)).toBeGreaterThan(cashPreSell);

@@ -177,10 +177,17 @@ describe('market', () => {
     const p = s.markets.local.prices.glowgrain;
     expect(buyPrice(s, 'glowgrain')).toBeCloseTo(p * (1 + config.market.spread / 2), 10);
     expect(sellPrice(s, 'glowgrain')).toBeCloseTo(p * (1 - config.market.spread / 2), 10);
-    const bought = apply(s, { type: 'buy', good: 'glowgrain', qty: 4 });
+    const bought = apply(s, { type: 'buy', good: 'fencePart', qty: 4 });
     if (!bought.ok) throw new Error(bought.error);
-    const sold = apply(bought.state, { type: 'sell', good: 'glowgrain', qty: 4 });
+    const sold = apply(bought.state, { type: 'sell', good: 'fencePart', qty: 4 });
     if (!sold.ok) throw new Error(sold.error);
     expect(sold.state.cash).toBeLessThan(s.cash);
+  });
+
+  it.each(Object.keys(config.crops))('buy rejects crop good %s as not for sale and does not mutate', (crop) => {
+    const s = newGame(1);
+    const before = JSON.stringify(s);
+    expect(apply(s, { type: 'buy', good: crop as GoodId, qty: 1 })).toEqual({ ok: false, error: 'Not for sale' });
+    expect(JSON.stringify(s)).toBe(before);
   });
 });

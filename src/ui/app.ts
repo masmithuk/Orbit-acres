@@ -37,6 +37,8 @@ export function startApp(root: HTMLElement): void {
   let resultsNote: string | null = null;
   let resultsOpen = false;
   let endRecorded = false;
+  /** Tile whose action panel is open; persists across re-renders until another tap or an action. */
+  let selected: { x: number; y: number } | null = null;
 
   const hud = h('div', { class: 'hud' });
   const board = h('div', { class: 'board' });
@@ -44,6 +46,7 @@ export function startApp(root: HTMLElement): void {
   const market = createMarketPanel();
   const prices = createPriceTracker();
   const techEl = h('div', { class: 'tech-panel' });
+  const tilePanel = h('section', { class: 'tile-panel', 'data-testid': 'tile-panel', hidden: true });
   const panel = h('div', { class: 'panel' });
   const toast = h('div', { class: 'toast', role: 'status', hidden: true });
   const overlay = h('div', { class: 'overlay', hidden: true });
@@ -71,10 +74,10 @@ export function startApp(root: HTMLElement): void {
 
   const view: FarmView = new GridFarmView();
   view.mount(board);
-  view.onTileTap(openSheet);
+  view.onTileTap(selectTile);
 
   root.replaceChildren(
-    h('div', { class: 'game' }, hud, board, battleBar.el, ticker.strip, ff, h('div', { class: 'tabs' }, ...tabBtns), panel),
+    h('div', { class: 'game' }, hud, board, tilePanel, battleBar.el, ticker.strip, ff, h('div', { class: 'tabs' }, ...tabBtns), panel),
     toast,
     overlay,
   );
@@ -155,16 +158,16 @@ export function startApp(root: HTMLElement): void {
   function continueFromResults(): void {
     resultsNote = null;
     resultsOpen = false;
-    closeSheet();
+    closeOverlay();
     const r = finishBattle(state);
     ticker.push(r.events.map(describeEvent));
     // A lost game leaves the battle set; drop it so the game-over screen replaces the results.
     commit(r.state.status === 'lost' ? { ...r.state, battle: null } : r.state);
   }
 
-  // ---- sheet --------------------------------------------------------------
+  // ---- overlay / tile panel --------------------------------------------------------------
 
-  function closeSheet(): void {
+  function closeOverlay(): void {
     overlay.hidden = true;
     overlay.replaceChildren();
   }
@@ -176,31 +179,39 @@ export function startApp(root: HTMLElement): void {
     overlay.replaceChildren(
       h('div', { class: 'modal', role: 'dialog', 'data-testid': 'confirm-dialog' },
         h('p', null, message),
-        h('button', { class: 'sheet-btn', 'data-testid': 'confirm-buy', onClick: () => { closeSheet(); onConfirm(); } }, 'Confirm'),
-        h('button', { class: 'sheet-btn secondary', 'data-testid': 'cancel-buy', onClick: closeSheet }, 'Cancel'),
+        h('button', { class: 'sheet-btn', 'data-testid': 'confirm-buy', onClick: () => { closeOverlay(); onConfirm(); } }, 'Confirm'),
+        h('button', { class: 'sheet-btn secondary', 'data-testid': 'cancel-buy', onClick: closeOverlay }, 'Cancel'),
       ),
     );
   }
 
-  function openSheet(x: number, y: number): void {
+  function selectTile(x: number, y: number): void {
     if (state.status !== 'playing' || state.battle) return;
+    selected = { x, y };
+    render();
+  }
+
+  function renderTilePanel(): void {
+    if (state.battle) selected = null;
+    if (!selected || state.status !== 'playing') {
+      selected = null;
+      tilePanel.hidden = true;
+      tilePanel.replaceChildren();
+      return;
+    }
+    const { x, y } = selected;
     const reason = blockedReason(state, x, y);
     const actions = actionsForTile(state, x, y);
     const why = unusableReasons(state, x, y);
-    overlay.className = 'overlay sheet-wrap';
-    overlay.hidden = false;
-    overlay.replaceChildren(
-      h('div', { class: 'backdrop', onClick: closeSheet }),
-      h('div', { class: 'sheet', role: 'dialog' },
-        h('h3', null, `(${x}, ${y}) ${describeTile(state, x, y)}`),
-        reason ? h('p', { class: 'blocked' }, reason) : null,
-        ...(actions.length
-          ? actions.map((a) =>
-              h('button', { class: 'sheet-btn', onClick: () => { closeSheet(); dispatch(a); } }, actionLabel(state, a)))
-          : reason || why.length ? [] : [h('p', null, 'Nothing to do here right now.')]),
-        ...why.map((w) => h('button', { class: 'sheet-btn secondary', disabled: true, 'data-testid': 'sheet-why' }, w)),
-        h('button', { class: 'sheet-btn secondary', onClick: closeSheet }, 'Close'),
-      ),
+    tilePanel.hidden = false;
+    tilePanel.replaceChildren(
+      h('h3', null, `(${x}, ${y}) ${describeTile(state, x, y)}`),
+      ...(reason ? [h('p', { class: 'blocked' }, reason)] : []),
+      ...(actions.length
+        ? actions.map((a) =>
+            h('button', { class: 'sheet-btn', onClick: () => { selected = null; if (!dispatch(a)) render(); } }, actionLabel(state, a)))
+        : reason || why.length ? [] : [h('p', null, 'Nothing to do here right now.')]),
+      ...why.map((w) => h('p', { class: 'blocked', 'data-testid': 'panel-why' }, w)),
     );
   }
 
@@ -255,7 +266,8 @@ export function startApp(root: HTMLElement): void {
     resultsOpen = false;
     prices.reset();
     state = next;
-    closeSheet();
+    selected = null;
+    closeOverlay();
     saveGame(state);
     if (!opts.resumed && next.battle === null && next.day === 1) ticker.push([config.guidance.landing(next.nextWave.day)]);
     render();
@@ -275,6 +287,8 @@ export function startApp(root: HTMLElement): void {
   function render(): void {
     prices.observe(state);
     renderHud(hud, state);
+    renderTilePanel();
+    view.setSelected(selected);
     view.render(state, state.battle ?? undefined);
     ticker.render(state);
     const inBattle = state.battle !== null;

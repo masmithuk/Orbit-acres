@@ -25,6 +25,7 @@ export function blockedReason(state: GameState, x: number, y: number): string | 
   return r.ok ? null : r.error;
 }
 
+const BUY_SEEDS = 'Buy seeds to plant (crops can only be sold)';
 const BUILD_PARTS: GoodId[] = ['fencePart', 'turretKit', 'droneKit'];
 
 /**
@@ -47,6 +48,10 @@ export function unusableReasons(state: GameState, x: number, y: number): string[
     else if (good === 'droneKit' && !mods.drones) why = 'Drone kit: research Drones first';
     else if (good === 'seed:voidmelon' && !mods.voidmelon) why = 'Research Exotic crops first';
     if (why && !reasons.includes(why)) reasons.push(why);
+  }
+  const holdsCrop = (Object.keys(config.crops) as CropId[]).some((c) => (state.silo[c] ?? 0) > 0);
+  if (t.kind === 'cleared' && holdsCrop && !actionsForTile(state, x, y).some((a) => a.type === 'plant')) {
+    reasons.push(BUY_SEEDS);
   }
   return reasons;
 }

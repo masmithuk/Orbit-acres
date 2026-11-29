@@ -74,6 +74,7 @@ function validQty(qty: number): boolean {
 export function buy(state: GameState, a: Extract<Action, { type: 'buy' }>): Result {
   if (!Object.hasOwn(config.market.basePrices, a.good)) return fail('Unknown good');
   if (!validQty(a.qty)) return fail('Invalid quantity');
+  if (Object.hasOwn(config.crops, a.good)) return fail('Not for sale');
   const cost = a.qty * buyPrice(state, a.good);
   if (state.cash < cost) return fail('Not enough cash');
   if (siloUsed(state) + a.qty > siloCapacity(state)) return fail('Silo full');
