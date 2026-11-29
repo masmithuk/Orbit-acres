@@ -1,0 +1,34 @@
+import { config } from './config';
+import type { GameState } from './state';
+
+export const serialize = (state: GameState): string => JSON.stringify(state);
+
+export type LoadResult = { state: GameState } | { error: 'missing' | 'corrupt' | 'version' };
+
+export function deserialize(raw: string | null): LoadResult {
+  if (raw === null) return { error: 'missing' };
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return { error: 'corrupt' };
+  }
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) return { error: 'corrupt' };
+  const d = data as Partial<GameState>;
+  if (!Array.isArray(d.map?.tiles) || typeof d.day !== 'number') return { error: 'corrupt' };
+  if (d.version !== 1) return { error: 'version' };
+  return { state: data as GameState };
+}
+
+export interface LeaderboardEntry { score: number; day: number; won: boolean; at: string }
+export interface Leaderboard { entries: LeaderboardEntry[] }
+
+/** Top-N by score desc, then fewer days, then earlier insertion. `at` is supplied by the caller. */
+export function addEntry(lb: Leaderboard, entry: LeaderboardEntry): Leaderboard {
+  const entries = [...lb.entries, entry]
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => b.e.score - a.e.score || a.e.day - b.e.day || a.i - b.i)
+    .slice(0, config.leaderboardSize)
+    .map((x) => x.e);
+  return { entries };
+}

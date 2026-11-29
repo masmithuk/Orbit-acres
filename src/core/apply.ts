@@ -7,6 +7,7 @@ import type { Action, GameState, Result } from './state';
 
 /** Dispatches a player action. Never mutates `state`; failures return `{ ok:false }`. */
 export function apply(state: GameState, action: Action): Result {
+  if (state.status !== 'playing') return { ok: false, error: 'Game over' };
   switch (action.type) {
     case 'clear':
       return clearTile(state, action);

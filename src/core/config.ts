@@ -88,6 +88,10 @@ export const config = {
     forecastFlatFrac: 0.01,
   },
   ticketPrice: 5000,
+  score: { base: 10000, perDay: 50 },
+  leaderboardSize: 10,
+  /** Mini-game quality anchors: quality 0 -> `min`, `mid` -> 0, 1 -> `max` (linear each side). */
+  miniGame: { mid: 0.5, min: -0.1, max: 0.2 },
   map: { w: 16, h: 16 },
   /** Cleared start area, inclusive bounds. */
   startArea: { x0: 6, y0: 6, x1: 9, y1: 9 },
