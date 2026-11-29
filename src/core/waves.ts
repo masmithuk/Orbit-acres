@@ -41,7 +41,7 @@ export function checkWave(state: GameState): { state: GameState; events: GameEve
     const nextWave = { ...state.nextWave, aliens: waveAliens(state, state.nextWave.index) };
     state = { ...state, nextWave };
     events.push({ kind: 'waveWarning', wave: nextWave });
-  } else if (state.day === state.nextWave.day) {
+  } else if (state.day >= state.nextWave.day) {
     events.push({ kind: 'waveArrived' });
   }
   return { state, events };

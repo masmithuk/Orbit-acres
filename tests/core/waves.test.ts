@@ -85,3 +85,20 @@ describe('waves', () => {
     expect(run()).toEqual(run());
   });
 });
+
+describe('checkWave overshoot', () => {
+  it('arrives when the day has passed the wave day', () => {
+    const s = { ...newGame(1) };
+    const late = { ...s, day: s.nextWave.day + 2 };
+    expect(checkWave(late).events.map((e) => e.kind)).toEqual(['waveArrived']);
+  });
+  it('still only warns (not arrives) on the exact warning day', () => {
+    const s = newGame(1);
+    const w = { ...s, day: s.nextWave.day - config.waves.warnDays };
+    expect(checkWave(w).events.map((e) => e.kind)).toEqual(['waveWarning']);
+  });
+  it('emits nothing before the warning day', () => {
+    const s = newGame(1);
+    expect(checkWave({ ...s, day: s.nextWave.day - config.waves.warnDays - 1 }).events).toEqual([]);
+  });
+});

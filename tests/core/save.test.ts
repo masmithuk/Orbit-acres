@@ -11,11 +11,12 @@ describe('save', () => {
   });
   it('null is missing', () => expect(deserialize(null)).toEqual({ error: 'missing' }));
   it('garbage is corrupt', () => {
-    for (const raw of ['not json', '{', 'null', '42', '"x"', '[]', '{}', JSON.stringify({ version: 1, day: 1 }),
+    for (const raw of ['not json', '{', 'null', '42', '"x"', '[]', JSON.stringify({ version: 1, day: 1 }),
       JSON.stringify({ version: 1, map: { tiles: [] } }), JSON.stringify({ version: 1, day: 1, map: {} })]) {
       expect(deserialize(raw)).toEqual({ error: 'corrupt' });
     }
   });
+  it('an object without a version is version', () => expect(deserialize('{}')).toEqual({ error: 'version' }));
   it('wrong version is version', () => {
     const s = { ...newGame(1), version: 2 };
     expect(deserialize(JSON.stringify(s))).toEqual({ error: 'version' });
@@ -77,9 +78,30 @@ describe('deserialize hardening', () => {
     corrupt((d) => ((d.map as { tiles: unknown[] }).tiles[3] = null));
     corrupt((d) => ((d.map as { tiles: unknown[] }).tiles[0] = 7));
   });
-  it('still reports version before nothing else wrong', () => {
+  it('reports version before any other validation failure', () => {
     const d = base();
     d.version = 2;
     expect(deserialize(JSON.stringify(d))).toEqual({ error: 'version' });
+    d.cash = 'lots';
+    delete d.silo;
+    expect(deserialize(JSON.stringify(d))).toEqual({ error: 'version' });
+    expect(deserialize(JSON.stringify({ version: 2 }))).toEqual({ error: 'version' });
+    expect(deserialize(JSON.stringify({ version: 2, day: 1, map: { tiles: [] } }))).toEqual({ error: 'version' });
+  });
+  it('rejects bad nextWave fields', () => {
+    corrupt((d) => (d.nextWave = { index: 1, aliens: [] }));
+    corrupt((d) => (d.nextWave = { day: 'x', index: 1, aliens: [] }));
+    corrupt((d) => (d.nextWave = { day: 5, aliens: [] }));
+  });
+  it('rejects bad battle', () => {
+    corrupt((d) => (d.battle = 5));
+    corrupt((d) => delete d.battle);
+    corrupt((d) => (d.battle = []));
+  });
+  it('rejects bad local market', () => {
+    corrupt((d) => (d.markets = {}));
+    corrupt((d) => (d.markets = { local: 3 }));
+    corrupt((d) => (d.markets = { local: {} }));
+    corrupt((d) => (d.markets = { local: { prices: null } }));
   });
 });

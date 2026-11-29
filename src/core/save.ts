@@ -16,6 +16,8 @@ export function deserialize(raw: string | null): LoadResult {
   if (typeof data !== 'object' || data === null || Array.isArray(data)) return { error: 'corrupt' };
   const d = data as Partial<GameState>;
   const isObj = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v);
+  if (d.version !== 1) return { error: 'version' };
+  const local = (d.markets as Partial<GameState['markets']> | undefined)?.local;
   if (!Array.isArray(d.map?.tiles) || typeof d.day !== 'number') return { error: 'corrupt' };
   if (
     typeof d.cash !== 'number' ||
@@ -23,12 +25,17 @@ export function deserialize(raw: string | null): LoadResult {
     !isObj(d.markets) ||
     !Array.isArray(d.tech) ||
     !isObj(d.nextWave) ||
+    typeof (d.nextWave as Partial<GameState['nextWave']>).day !== 'number' ||
+    typeof (d.nextWave as Partial<GameState['nextWave']>).index !== 'number' ||
+    d.battle === undefined ||
+    (d.battle !== null && !isObj(d.battle)) ||
+    !isObj(local) ||
+    !isObj(local?.prices) ||
     typeof d.status !== 'string' ||
     !d.map.tiles.every(isObj)
   ) {
     return { error: 'corrupt' };
   }
-  if (d.version !== 1) return { error: 'version' };
   return { state: data as GameState };
 }
 

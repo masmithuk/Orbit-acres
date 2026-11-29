@@ -170,11 +170,16 @@ describe('finishBattle', () => {
 });
 
 describe('determinism', () => {
+  let okCount = 0;
   function script(seed: number): GameState {
+    okCount = 0;
     let s = newGame(seed);
     const a = (act: Action) => {
       const r = apply(s, act);
-      if (r.ok) s = r.state;
+      if (r.ok) {
+        s = r.state;
+        okCount++;
+      }
     };
     let n = 0;
     const cells: [number, number][] = [[6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [8, 8], [9, 9]];
@@ -201,9 +206,36 @@ describe('determinism', () => {
   }
   it('two runs from the same seed are deep-equal (>=50 actions)', () => {
     const a = script(7);
+    const successes = okCount;
     const b = script(7);
+    expect(successes).toBeGreaterThanOrEqual(50);
+    expect(okCount).toBe(successes);
     expect(a).toEqual(b);
     expect(a.day).toBeGreaterThan(10);
     expect(script(8)).not.toEqual(a);
+  });
+});
+
+describe('multi-wave', () => {
+  it('5 consecutive waves arrive exactly once each with strictly increasing index', () => {
+    config.market.shockChancePerDay = 0;
+    let s = newGame(3);
+    const arrived: number[] = [];
+    for (let guard = 0; guard < 500 && arrived.length < 5 && s.status === 'playing'; guard++) {
+      const ff = fastForward(s);
+      s = ff.state;
+      const n = ff.events.filter((e) => e.kind === 'waveArrived').length;
+      if (n) {
+        expect(n).toBe(1);
+        expect(s.battle).not.toBeNull();
+        arrived.push(s.nextWave.index);
+        // The idle farm would lose to wave 2, so close each battle as a repelled wave.
+        s = { ...s, battle: { ...s.battle!, aliens: [], done: true } };
+        s = finishBattle(s).state;
+        expect(s.battle).toBeNull();
+      }
+    }
+    expect(arrived.length).toBe(5);
+    expect(arrived).toEqual([1, 2, 3, 4, 5]);
   });
 });
