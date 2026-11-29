@@ -1,4 +1,4 @@
-import type { AlienType, CropId, GoodId, StructureType } from "./state";
+import type { AlienType, CropId, GoodId, StructureType } from './state';
 
 export interface CropConfig {
   seedCost: number;
@@ -7,7 +7,6 @@ export interface CropConfig {
   basePrice: number;
   spoilPerDay: number;
   attraction: number;
-  requiresTech?: string;
 }
 
 /** Starting values, to be tuned in balancing. */
@@ -15,30 +14,9 @@ const cropBase = (id: CropId) => cropsConfig[id].basePrice;
 const cropSeed = (id: CropId) => cropsConfig[id].seedCost;
 
 const cropsConfig = {
-  spudroot: {
-    seedCost: 5,
-    growDays: 3,
-    yield: 4,
-    basePrice: 6,
-    spoilPerDay: 0.02,
-    attraction: 1,
-  },
-  glowgrain: {
-    seedCost: 8,
-    growDays: 4,
-    yield: 5,
-    basePrice: 9,
-    spoilPerDay: 0.01,
-    attraction: 1,
-  },
-  starberry: {
-    seedCost: 15,
-    growDays: 5,
-    yield: 3,
-    basePrice: 30,
-    spoilPerDay: 0.05,
-    attraction: 3,
-  },
+  spudroot: { seedCost: 5, growDays: 3, yield: 4, basePrice: 6, spoilPerDay: 0.02, attraction: 1 },
+  glowgrain: { seedCost: 8, growDays: 4, yield: 5, basePrice: 9, spoilPerDay: 0.01, attraction: 1 },
+  starberry: { seedCost: 15, growDays: 5, yield: 3, basePrice: 30, spoilPerDay: 0.05, attraction: 3 },
   voidmelon: {
     seedCost: 40,
     growDays: 8,
@@ -46,7 +24,6 @@ const cropsConfig = {
     basePrice: 120,
     spoilPerDay: 0.03,
     attraction: 6,
-    requiresTech: "exoticCrops",
   },
 } satisfies Record<CropId, CropConfig>;
 
@@ -67,7 +44,7 @@ export interface AlienConfig {
   flies: boolean;
 }
 
-export type TechBranch = "farming" | "defence" | "trade";
+export type TechBranch = 'farming' | 'defence' | 'trade';
 export interface TechConfig {
   cost: number;
   requires: string[];
@@ -77,106 +54,23 @@ export interface TechConfig {
 }
 
 type TechKey =
-  | "betterSeeds"
-  | "irrigation"
-  | "exoticCrops"
-  | "landSurvey"
-  | "reinforcedFence"
-  | "turretMk2"
-  | "drones"
-  | "autoRepair"
-  | "forecast"
-  | "biggerSilo"
-  | "lowFees"
-  | "ticketLicence";
+  | 'betterSeeds' | 'irrigation' | 'exoticCrops' | 'landSurvey' | 'reinforcedFence' | 'turretMk2'
+  | 'drones' | 'autoRepair' | 'forecast' | 'biggerSilo' | 'lowFees' | 'ticketLicence';
 
 const tech = {
-  betterSeeds: {
-    cost: 150,
-    requires: [],
-    branch: "farming",
-    name: "Better Seeds",
-    desc: "+1 yield per harvest.",
-  },
-  irrigation: {
-    cost: 300,
-    requires: ["betterSeeds"],
-    branch: "farming",
-    name: "Irrigation",
-    desc: "Crops grow 1 day faster (min 2).",
-  },
-  exoticCrops: {
-    cost: 500,
-    requires: ["irrigation"],
-    branch: "farming",
-    name: "Exotic Crops",
-    desc: "Unlocks voidmelon.",
-  },
-  landSurvey: {
-    cost: 250,
-    requires: [],
-    branch: "farming",
-    name: "Land Survey",
-    desc: "Clearing costs 50% less.",
-  },
-  reinforcedFence: {
-    cost: 200,
-    requires: [],
-    branch: "defence",
-    name: "Reinforced Fence",
-    desc: "Fences have double hp.",
-  },
-  turretMk2: {
-    cost: 400,
-    requires: ["reinforcedFence"],
-    branch: "defence",
-    name: "Turret Mk2",
-    desc: "Turret damage +50%.",
-  },
-  drones: {
-    cost: 300,
-    requires: [],
-    branch: "defence",
-    name: "Drones",
-    desc: "Unlocks building drones.",
-  },
-  autoRepair: {
-    cost: 500,
-    requires: ["turretMk2"],
-    branch: "defence",
-    name: "Auto Repair",
-    desc: "Structures heal 25% of max hp after a wave.",
-  },
-  forecast: {
-    cost: 200,
-    requires: [],
-    branch: "trade",
-    name: "Forecast",
-    desc: "Shows the next-day price trend.",
-  },
-  biggerSilo: {
-    cost: 250,
-    requires: [],
-    branch: "trade",
-    name: "Bigger Silo",
-    desc: "+100 silo capacity.",
-  },
-  lowFees: {
-    cost: 350,
-    requires: ["forecast"],
-    branch: "trade",
-    name: "Low Fees",
-    desc: "Market spread reduced by a third.",
-  },
-  ticketLicence: {
-    cost: 1000,
-    requires: ["lowFees"],
-    branch: "trade",
-    name: "Ticket Licence",
-    desc: "Allows buying a ticket home.",
-  },
-} satisfies Record<string, TechConfig> as Record<string, TechConfig> &
-  Record<TechKey, TechConfig>;
+  betterSeeds: { cost: 150, requires: [], branch: 'farming', name: 'Better Seeds', desc: '+1 yield per harvest.' },
+  irrigation: { cost: 300, requires: ['betterSeeds'], branch: 'farming', name: 'Irrigation', desc: 'Crops grow 1 day faster (min 2).' },
+  exoticCrops: { cost: 500, requires: ['irrigation'], branch: 'farming', name: 'Exotic Crops', desc: 'Unlocks voidmelon.' },
+  landSurvey: { cost: 250, requires: [], branch: 'farming', name: 'Land Survey', desc: 'Clearing costs 50% less.' },
+  reinforcedFence: { cost: 200, requires: [], branch: 'defence', name: 'Reinforced Fence', desc: 'Fences have double hp.' },
+  turretMk2: { cost: 400, requires: ['reinforcedFence'], branch: 'defence', name: 'Turret Mk2', desc: 'Turret damage +50%.' },
+  drones: { cost: 300, requires: [], branch: 'defence', name: 'Drones', desc: 'Unlocks building drones.' },
+  autoRepair: { cost: 500, requires: ['turretMk2'], branch: 'defence', name: 'Auto Repair', desc: 'Structures heal 25% of max hp after a wave.' },
+  forecast: { cost: 200, requires: [], branch: 'trade', name: 'Forecast', desc: 'Shows the next-day price trend.' },
+  biggerSilo: { cost: 250, requires: [], branch: 'trade', name: 'Bigger Silo', desc: '+100 silo capacity.' },
+  lowFees: { cost: 350, requires: ['forecast'], branch: 'trade', name: 'Low Fees', desc: 'Market spread reduced by a third.' },
+  ticketLicence: { cost: 1000, requires: ['lowFees'], branch: 'trade', name: 'Ticket Licence', desc: 'Allows buying a ticket home.' },
+} satisfies Record<string, TechConfig> as Record<string, TechConfig> & Record<TechKey, TechConfig>;
 
 export const config = {
   tech,
@@ -202,7 +96,7 @@ export const config = {
   /** Silo storage: base capacity and bonus per `biggerSilo` tech (Task 8 routes via techModifiers). */
   siloStorage: { base: 100, biggerSiloBonus: 100 },
   startCash: 500,
-  startSeeds: { "seed:spudroot": 4 } as const,
+  startSeeds: { 'seed:spudroot': 4 } as const,
   clearCost: 20,
   rotAfterDays: 4,
   waves: {
@@ -224,13 +118,10 @@ export const config = {
   structures: {
     farmhouse: { hp: 100 },
     silo: { hp: 60 },
-    fence: { hp: 30, part: "fencePart" },
-    turret: { hp: 40, part: "turretKit", range: 3, dmg: 6 },
-    drone: { hp: 20, part: "droneKit", range: 4, dmg: 4, antiAir: true },
-  } satisfies Record<StructureType, StructureConfig> as Record<
-    StructureType,
-    StructureConfig
-  >,
+    fence: { hp: 30, part: 'fencePart' },
+    turret: { hp: 40, part: 'turretKit', range: 3, dmg: 6 },
+    drone: { hp: 20, part: 'droneKit', range: 4, dmg: 4, antiAir: true },
+  } satisfies Record<StructureType, StructureConfig> as Record<StructureType, StructureConfig>,
   aliens: {
     grunt: { hp: 12, speed: 1, dmg: 4, flies: false },
     flyer: { hp: 8, speed: 1, dmg: 3, flies: true },
@@ -257,56 +148,26 @@ export const config = {
     /** Ceiling for the final (shock-adjusted) price, as a multiple of base. */
     maxPriceFrac: 3,
     basePrices: {
-      spudroot: cropBase("spudroot"),
-      glowgrain: cropBase("glowgrain"),
-      starberry: cropBase("starberry"),
-      voidmelon: cropBase("voidmelon"),
-      "seed:spudroot": cropSeed("spudroot"),
-      "seed:glowgrain": cropSeed("glowgrain"),
-      "seed:starberry": cropSeed("starberry"),
-      "seed:voidmelon": cropSeed("voidmelon"),
+      spudroot: cropBase('spudroot'),
+      glowgrain: cropBase('glowgrain'),
+      starberry: cropBase('starberry'),
+      voidmelon: cropBase('voidmelon'),
+      'seed:spudroot': cropSeed('spudroot'),
+      'seed:glowgrain': cropSeed('glowgrain'),
+      'seed:starberry': cropSeed('starberry'),
+      'seed:voidmelon': cropSeed('voidmelon'),
       fencePart: 10,
       turretKit: 60,
       droneKit: 80,
       repairKit: 15,
     } satisfies Record<GoodId, number> as Record<GoodId, number>,
     shocks: [
-      {
-        good: "starberry",
-        mult: 1.8,
-        days: 4,
-        text: "Starberry craze: prices soar!",
-      },
-      {
-        good: "spudroot",
-        mult: 0.6,
-        days: 3,
-        text: "Spudroot glut: prices slump.",
-      },
-      {
-        good: "glowgrain",
-        mult: 1.5,
-        days: 3,
-        text: "Glowgrain shortage on the station.",
-      },
-      {
-        good: "voidmelon",
-        mult: 0.6,
-        days: 4,
-        text: "Voidmelon oversupply: prices drop.",
-      },
-      {
-        good: "turretKit",
-        mult: 1.6,
-        days: 3,
-        text: "Turret kits in demand after raids.",
-      },
-      {
-        good: "fencePart",
-        mult: 0.7,
-        days: 3,
-        text: "Fence part clearance sale.",
-      },
+      { good: 'starberry', mult: 1.8, days: 4, text: 'Starberry craze: prices soar!' },
+      { good: 'spudroot', mult: 0.6, days: 3, text: 'Spudroot glut: prices slump.' },
+      { good: 'glowgrain', mult: 1.5, days: 3, text: 'Glowgrain shortage on the station.' },
+      { good: 'voidmelon', mult: 0.6, days: 4, text: 'Voidmelon oversupply: prices drop.' },
+      { good: 'turretKit', mult: 1.6, days: 3, text: 'Turret kits in demand after raids.' },
+      { good: 'fencePart', mult: 0.7, days: 3, text: 'Fence part clearance sale.' },
     ] as { good: GoodId; mult: number; days: number; text: string }[],
   },
 };

@@ -3,10 +3,10 @@ import { newGame } from '../../src/core/newGame';
 import { apply } from '../../src/core/apply';
 import { config } from '../../src/core/config';
 import { growCrops, tileAt, withTile } from '../../src/core/farm';
-import { buyPrice, sellPrice } from '../../src/core/market';
+import { buyPrice, forecastTrend, sellPrice } from '../../src/core/market';
 import { siloCapacity } from '../../src/core/storage';
 import { startBattle, battleStep } from '../../src/core/battle';
-import { applyAutoRepair, forecastTrend, hasTech, techModifiers } from '../../src/core/tech';
+import { applyAutoRepair, hasTech, techModifiers } from '../../src/core/tech';
 import type { GameState, TechId } from '../../src/core/state';
 
 const withTech = (s: GameState, ...tech: TechId[]): GameState => ({ ...s, tech });
@@ -67,9 +67,18 @@ describe('techModifiers', () => {
     expect(tileAt(s.map, 6, 6)?.crop?.ready).toBe(true);
   });
   it('irrigation never goes below 2 days', () => {
-    let s = withTech(withTile(newGame(1), 6, 6, { kind: 'plot', crop: { id: 'spudroot', growth: 0, ready: false, daysReady: 0 } }), 'betterSeeds', 'irrigation');
-    s = growCrops(s).state;
-    expect(tileAt(s.map, 6, 6)?.crop?.ready).toBe(false);
+    const cfg = config.crops.spudroot;
+    const orig = cfg.growDays;
+    cfg.growDays = 2;
+    try {
+      let s = withTech(withTile(newGame(1), 6, 6, { kind: 'plot', crop: { id: 'spudroot', growth: 0, ready: false, daysReady: 0 } }), 'betterSeeds', 'irrigation');
+      s = growCrops(s).state;
+      expect(tileAt(s.map, 6, 6)?.crop?.ready).toBe(false);
+      s = growCrops(s).state;
+      expect(tileAt(s.map, 6, 6)?.crop?.ready).toBe(true);
+    } finally {
+      cfg.growDays = orig;
+    }
   });
   it('exoticCrops unlocks voidmelon', () => {
     const s = newGame(1);
@@ -135,6 +144,22 @@ describe('techModifiers', () => {
     expect(JSON.stringify(s)).toBe(before);
     const hi = { ...s, markets: { local: { ...s.markets.local, prices: { ...s.markets.local.prices, spudroot: 100 } } } };
     expect(forecastTrend(hi, 'spudroot')).toBe('down');
+    const same = (() => {
+      const orig = config.market.meanRevert;
+      const vol = config.market.volatility;
+      const chance = config.market.shockChancePerDay;
+      config.market.meanRevert = 0;
+      config.market.volatility = 0;
+      config.market.shockChancePerDay = 0;
+      try {
+        return forecastTrend(s, 'spudroot');
+      } finally {
+        config.market.meanRevert = orig;
+        config.market.volatility = vol;
+        config.market.shockChancePerDay = chance;
+      }
+    })();
+    expect(same).toBe('flat');
     const lo = { ...s, markets: { local: { ...s.markets.local, prices: { ...s.markets.local.prices, spudroot: 1.2 } } } };
     expect(forecastTrend(lo, 'spudroot')).toBe('up');
   });

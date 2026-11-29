@@ -1,6 +1,5 @@
 import { config } from './config';
-import { stepMarket } from './market';
-import type { Action, GameState, GoodId, Result, TechId } from './state';
+import type { Action, GameState, Result, TechId } from './state';
 
 export interface TechModifiers {
   yieldBonus: number;
@@ -68,12 +67,4 @@ export function applyAutoRepair(state: GameState): GameState {
     return { ...t, structure: { ...s, hp } };
   });
   return { ...state, map: { ...state.map, tiles } };
-}
-
-/** Next-day price direction for a good, from a dry run of stepMarket. Pure. */
-export function forecastTrend(state: GameState, good: GoodId): 'up' | 'down' | 'flat' {
-  const now = state.markets.local.prices[good];
-  const next = stepMarket(state).state.markets.local.prices[good];
-  if (Math.abs(next - now) < config.techEffects.forecastFlatFrac * now) return 'flat';
-  return next > now ? 'up' : 'down';
 }

@@ -36,7 +36,7 @@ export function clearTile(state: GameState, a: Extract<Action, { type: 'clear' }
 export function plant(state: GameState, a: Extract<Action, { type: 'plant' }>): Result {
   const t = tileAt(state.map, a.x, a.y);
   if (!t) return fail('Out of bounds');
-  const crop = config.crops[a.crop] as { requiresTech?: string } | undefined;
+  const crop = config.crops[a.crop] as (typeof config.crops)[CropId] | undefined;
   if (!crop) return fail('Unknown crop');
   if (t.kind !== 'cleared') return fail('Tile must be cleared');
   if (a.crop === 'voidmelon' && !techModifiers(state).voidmelon) return fail('Requires research');

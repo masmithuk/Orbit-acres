@@ -98,3 +98,11 @@ export function sell(state: GameState, a: Extract<Action, { type: 'sell' }>): Re
   };
   return { ok: true, state: addLog(next, `Sold ${a.qty} ${a.good} for ${money(income)}.`) };
 }
+
+/** Next-day price direction for a good, from a dry run of stepMarket. Pure. */
+export function forecastTrend(state: GameState, good: GoodId): 'up' | 'down' | 'flat' {
+  const now = state.markets.local.prices[good];
+  const next = stepMarket(state).state.markets.local.prices[good];
+  if (Math.abs(next - now) < config.techEffects.forecastFlatFrac * now) return 'flat';
+  return next > now ? 'up' : 'down';
+}

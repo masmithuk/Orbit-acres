@@ -124,13 +124,14 @@ function shoot(sim: Sim, from: XY, range: number, dmg: number, canHit: (a: Alien
 
 function fire(sim: Sim) {
   const flies = (a: Alien) => config.aliens[a.type].flies;
+  const turretDmgMult = techModifiers(sim.state).turretDmgMult;
   sim.map.tiles.forEach((t, i) => {
     const s = t.structure;
     if (!s) return;
     const c = config.structures[s.type];
     if (c.range === undefined || c.dmg === undefined) return;
     const antiAir = c.antiAir === true;
-    const dmg = s.type === 'turret' ? c.dmg * techModifiers(sim.state).turretDmgMult : c.dmg;
+    const dmg = s.type === 'turret' ? c.dmg * turretDmgMult : c.dmg;
     shoot(sim, [i % sim.map.w, Math.floor(i / sim.map.w)], c.range, dmg, (a) => flies(a) === antiAir);
   });
   if (sim.b.neighbourStepsLeft > 0) {
