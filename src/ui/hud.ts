@@ -1,0 +1,21 @@
+import { config } from '../core/config';
+import { siloCapacity, siloUsed } from '../core/storage';
+import { h } from './dom';
+import { describeWave } from './labels';
+import type { GameState } from '../core/state';
+
+export function renderHud(el: HTMLElement, s: GameState): void {
+  const daysLeft = s.nextWave.day - s.day;
+  const warned = daysLeft <= config.waves.warnDays;
+  el.replaceChildren(
+    h('div', { class: 'hud-row' },
+      h('span', null, `Day ${s.day}`),
+      h('span', { class: 'cash' }, `💰 ${s.cash.toFixed(0)}`),
+      h('span', null, `🛢️ ${siloUsed(s)}/${siloCapacity(s)}`),
+    ),
+    h('div', { class: `hud-row wave${warned ? ' warn' : ''}` },
+      h('span', null, `Next wave in ${daysLeft} day${daysLeft === 1 ? '' : 's'} (wave ${s.nextWave.index})`),
+    ),
+    ...(warned ? [h('div', { class: 'hud-preview' }, describeWave(s.nextWave, daysLeft))] : []),
+  );
+}
