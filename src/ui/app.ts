@@ -1,4 +1,5 @@
 import { apply } from '../core/apply';
+import { runBatch, summarizeBatch } from '../core/batch';
 import { config } from '../core/config';
 import { score } from '../core/endgame';
 import { fastForward } from '../core/fastForward';
@@ -7,6 +8,7 @@ import { newGame } from '../core/newGame';
 import { addEntry, deserialize } from '../core/save';
 import { GridFarmView } from '../view/GridFarmView';
 import type { FarmView } from '../view/FarmView';
+import { renderBulkBar, renderBulkPreview, renderSelectionPanel, type BulkOption } from './bulkBar';
 import { bootState, CORRUPT_NOTICE, pickSeed } from './boot';
 import { stepBattleFlow } from './battleFlow';
 import { createBattleBar } from './battleScreen';
@@ -18,6 +20,7 @@ import { actionLabel, describeTile } from './labels';
 import { createMarketPanel } from './marketPanel';
 import { clearGame, loadLeaderboard, readSaveRaw, saveGame, saveLeaderboard } from './persist';
 import { createPriceTracker } from './priceTracker';
+import { paint, selectAllCleared, toggle, type Selection } from './selection';
 import { AWAY_NOTE, renderEnd, renderResults } from './results';
 import { renderLeaderboardView, renderStartScreen } from './startScreen';
 import { renderTechPanel } from './techPanel';
@@ -39,6 +42,12 @@ export function startApp(root: HTMLElement): void {
   let endRecorded = false;
   /** Tile whose action panel is open; persists across re-renders until another tap or an action. */
   let selected: { x: number; y: number } | null = null;
+  /** Select mode: taps/drags pick many tiles (indices) for bulk actions. */
+  let selectMode = false;
+  let picked: Selection = new Set();
+  let paintMode: 'add' | 'remove' = 'add';
+  /** Id of the open bulk sub-menu (e.g. "Plant all ▾"), or null. */
+  let openMenu: string | null = null;
 
   const hud = h('div', { class: 'hud' });
   const board = h('div', { class: 'board' });
@@ -46,9 +55,10 @@ export function startApp(root: HTMLElement): void {
   const market = createMarketPanel();
   const prices = createPriceTracker();
   const techEl = h('div', { class: 'tech-panel' });
+  const bulkBar = h('div', { class: 'bulk-bar', 'data-testid': 'bulk-bar' });
   const tilePanel = h('section', { class: 'tile-panel', 'data-testid': 'tile-panel', hidden: true });
   const panel = h('div', { class: 'panel' });
-  const toast = h('div', { class: 'toast', role: 'status', hidden: true });
+  const toast = h('div', { class: 'toast', role: 'status', 'data-testid': 'toast', hidden: true });
   const overlay = h('div', { class: 'overlay', hidden: true });
   const ff = h('button', { class: 'ff', 'data-testid': 'ff', onClick: () => doFastForward() }, 'Fast-forward ▶▶');
   const battleBar = createBattleBar({
@@ -75,19 +85,20 @@ export function startApp(root: HTMLElement): void {
   const view: FarmView = new GridFarmView();
   view.mount(board);
   view.onTileTap(selectTile);
+  view.onTilePaint(paintTile);
 
   root.replaceChildren(
-    h('div', { class: 'game' }, hud, board, tilePanel, battleBar.el, ticker.strip, ff, h('div', { class: 'tabs' }, ...tabBtns), panel),
+    h('div', { class: 'game' }, hud, board, bulkBar, tilePanel, battleBar.el, ticker.strip, ff, h('div', { class: 'tabs' }, ...tabBtns), panel),
     toast,
     overlay,
   );
 
-  function showToast(lines: string | string[]): void {
+  function showToast(lines: string | string[], ms = 4000): void {
     const list = Array.isArray(lines) ? lines : [lines];
     toast.replaceChildren(...list.map((l) => h('div', null, l)));
     toast.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toast.hidden = true; }, 4000);
+    toastTimer = setTimeout(() => { toast.hidden = true; }, ms);
   }
 
   function commit(next: GameState): void {
@@ -191,7 +202,83 @@ export function startApp(root: HTMLElement): void {
     render();
   }
 
+  // ---- bulk actions / select mode ----------------------------------------------------------
+
+  function setSelectMode(on: boolean): void {
+    selectMode = on;
+    selected = null;
+    picked = new Set();
+    openMenu = null;
+    render();
+  }
+
+  function paintTile(x: number, y: number, phase: 'start' | 'over'): void {
+    if (!selectMode || state.status !== 'playing' || state.battle) return;
+    const i = y * state.map.w + x;
+    if (phase === 'start') {
+      paintMode = picked.has(i) ? 'remove' : 'add';
+      picked = toggle(picked, i);
+    } else {
+      picked = paint(picked, i, paintMode);
+    }
+    render();
+  }
+
+  /** Preview a bulk action (dry run on the current state); Confirm re-runs it and commits. */
+  function runBulk(opt: BulkOption): void {
+    const actions = opt.actions ?? [];
+    if (state.battle) {
+      showToast('Battle in progress');
+      return;
+    }
+    openMenu = null;
+    const preview = runBatch(state, actions);
+    const lines = summarizeBatch(state, preview.state, preview.done, preview.failed).lines;
+    overlay.className = 'overlay modal-wrap';
+    overlay.hidden = false;
+    overlay.replaceChildren(renderBulkPreview(opt.title, lines, preview.done.length > 0, () => {
+      closeOverlay();
+      if (state.battle) return;
+      const before = state;
+      const r = runBatch(before, actions);
+      const result = summarizeBatch(before, r.state, r.done, r.failed).lines;
+      ticker.push([`${opt.title}: ${result.join('; ')}`]);
+      commit(r.state);
+      showToast(result, 6000);
+    }, closeOverlay));
+    render();
+  }
+
+  function renderBulk(): void {
+    const playing = state.status === 'playing';
+    if (state.battle || !playing) {
+      selectMode = false;
+      picked = new Set();
+      openMenu = null;
+    }
+    const handlers = {
+      openMenu,
+      disabled: !playing || state.battle !== null,
+      onMenu: (id: string | null) => { openMenu = id; render(); },
+      onRun: runBulk,
+    };
+    bulkBar.hidden = !playing;
+    if (playing) renderBulkBar(bulkBar, { ...handlers, state, selectMode, onToggleSelect: () => setSelectMode(!selectMode) });
+    view.setSelectMode(selectMode);
+    view.setPicked(picked);
+    if (!selectMode) return;
+    tilePanel.hidden = false;
+    renderSelectionPanel(tilePanel, {
+      ...handlers,
+      state,
+      selection: picked,
+      onSelectAllCleared: () => { picked = selectAllCleared(state); render(); },
+      onClearSelection: () => { picked = new Set(); render(); },
+    });
+  }
+
   function renderTilePanel(): void {
+    if (selectMode) return; // renderBulk owns the panel in select mode
     if (state.battle) selected = null;
     if (!selected || state.status !== 'playing') {
       selected = null;
@@ -267,6 +354,9 @@ export function startApp(root: HTMLElement): void {
     prices.reset();
     state = next;
     selected = null;
+    selectMode = false;
+    picked = new Set();
+    openMenu = null;
     closeOverlay();
     saveGame(state);
     if (!opts.resumed && next.battle === null && next.day === 1) ticker.push([config.guidance.landing(next.nextWave.day)]);
@@ -287,6 +377,7 @@ export function startApp(root: HTMLElement): void {
   function render(): void {
     prices.observe(state);
     renderHud(hud, state);
+    renderBulk();
     renderTilePanel();
     view.setSelected(selected);
     view.render(state, state.battle ?? undefined);

@@ -17,13 +17,42 @@ export class GridFarmView implements FarmView {
   private cells: HTMLElement[] = [];
   private selected: { x: number; y: number } | null = null;
   private tap: ((x: number, y: number) => void) | null = null;
+  private paintCb: ((x: number, y: number, phase: 'start' | 'over') => void) | null = null;
+  private selectMode = false;
+  private w = 16;
+  private picked: ReadonlySet<number> = new Set();
+  private painting = false;
+  private lastPainted = -1;
+  private readonly endPaint = (): void => {
+    this.painting = false;
+    this.lastPainted = -1;
+  };
 
   mount(el: HTMLElement): void {
     this.grid = h('div', { class: 'farm-grid', role: 'grid', 'aria-label': 'Farm' });
     this.grid.addEventListener('click', (ev) => {
+      if (this.selectMode) return; // select mode paints on pointer events
       const cell = (ev.target as HTMLElement).closest<HTMLElement>('[data-x]');
       if (cell && this.tap) this.tap(Number(cell.dataset.x), Number(cell.dataset.y));
     });
+    this.grid.addEventListener('pointerdown', (ev) => {
+      if (!this.selectMode || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+      const cell = this.cellAt(ev.clientX, ev.clientY);
+      if (!cell) return;
+      this.painting = true;
+      this.lastPainted = this.indexOf(cell);
+      this.paintCb?.(Number(cell.dataset.x), Number(cell.dataset.y), 'start');
+    });
+    this.grid.addEventListener('pointermove', (ev) => {
+      if (!this.painting) return;
+      // Touch pointers stay captured by the start tile, so locate the tile under the finger.
+      const cell = this.cellAt(ev.clientX, ev.clientY);
+      if (!cell || this.indexOf(cell) === this.lastPainted) return;
+      this.lastPainted = this.indexOf(cell);
+      this.paintCb?.(Number(cell.dataset.x), Number(cell.dataset.y), 'over');
+    });
+    window.addEventListener('pointerup', this.endPaint);
+    window.addEventListener('pointercancel', this.endPaint);
     el.append(this.grid);
   }
 
@@ -31,6 +60,7 @@ export class GridFarmView implements FarmView {
     const grid = this.grid;
     if (!grid) return;
     const { w, h: height, tiles } = state.map;
+    this.w = w;
     if (this.cells.length !== tiles.length) {
       grid.style.setProperty('--cols', String(w));
       this.cells = tiles.map((_, i) => h('div', { class: 'tile', 'data-x': i % w, 'data-y': Math.floor(i / w), role: 'gridcell' }));
@@ -45,7 +75,7 @@ export class GridFarmView implements FarmView {
       if (!cell) return;
       const glyph = aliens.get(i) ?? tileGlyph(t);
       if (cell.textContent !== glyph) cell.textContent = glyph;
-      cell.className = `tile tile-${t.kind}${t.crop?.ready ? ' ready' : ''}${sel && sel.x === i % w && sel.y === Math.floor(i / w) ? ' selected' : ''}`;
+      cell.className = `tile tile-${t.kind}${t.crop?.ready ? ' ready' : ''}${sel && sel.x === i % w && sel.y === Math.floor(i / w) ? ' selected' : ''}${this.picked.has(i) ? ' picked' : ''}`;
     });
   }
 
@@ -53,14 +83,39 @@ export class GridFarmView implements FarmView {
     this.selected = pos;
   }
 
+  setSelectMode(on: boolean): void {
+    this.selectMode = on;
+    this.grid?.classList.toggle('select-mode', on);
+    if (!on) this.endPaint();
+  }
+
+  setPicked(picked: ReadonlySet<number>): void {
+    this.picked = picked;
+  }
+
+  onTilePaint(cb: (x: number, y: number, phase: 'start' | 'over') => void): void {
+    this.paintCb = cb;
+  }
+
+  private cellAt(clientX: number, clientY: number): HTMLElement | null {
+    return document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>('.tile[data-x]') ?? null;
+  }
+
+  private indexOf(cell: HTMLElement): number {
+    return Number(cell.dataset.y) * this.w + Number(cell.dataset.x);
+  }
+
   onTileTap(cb: (x: number, y: number) => void): void {
     this.tap = cb;
   }
 
   destroy(): void {
+    window.removeEventListener('pointerup', this.endPaint);
+    window.removeEventListener('pointercancel', this.endPaint);
     this.grid?.remove();
     this.grid = null;
     this.cells = [];
     this.tap = null;
+    this.paintCb = null;
   }
 }

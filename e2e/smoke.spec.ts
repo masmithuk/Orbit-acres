@@ -153,3 +153,56 @@ async function fastForwardUntil(page: import('@playwright/test').Page, done: () 
   }
   throw new Error('fast-forward condition never met');
 }
+
+test('bulk: plant 3 tiles via select mode (drag), harvest all with preview, result shows amounts', async ({ page }) => {
+  await page.goto('/?seed=42');
+  await page.getByTestId('new-run').click();
+  await expect(page.getByTestId('hud-day')).toHaveText('Day 1');
+
+  await page.getByTestId('select-toggle').click();
+  await expect(page.getByTestId('selection-count')).toHaveText('Select mode: tap or drag tiles');
+
+  // Drag across three cleared tiles in row y=6.
+  const centre = async (x: number, y: number) => {
+    const box = await page.locator(`.tile[data-x="${x}"][data-y="${y}"]`).boundingBox();
+    return { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
+  };
+  const a = await centre(6, 6);
+  const c = await centre(8, 6);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(c.x, c.y, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByTestId('selection-count')).toHaveText('3 tiles selected');
+  await expect(page.locator('.tile.picked')).toHaveCount(3);
+  await page.locator('.tile[data-x="7"][data-y="6"]').click(); // tap toggles one off...
+  await expect(page.getByTestId('selection-count')).toHaveText('2 tiles selected');
+  await page.locator('.tile[data-x="7"][data-y="6"]').click(); // ...and back on
+  await expect(page.getByTestId('selection-count')).toHaveText('3 tiles selected');
+
+  await page.getByTestId('bulk-sel-plant').click();
+  await page.getByTestId('bulk-sel-plant-spudroot').click();
+  await expect(page.getByTestId('bulk-lines')).toContainText('Plant 3 tiles');
+  await expect(page.getByTestId('bulk-lines')).toContainText('Seeds used: 3 🥔');
+  await page.getByTestId('bulk-cancel').click();
+  await expect(page.locator('.tile.tile-plot')).toHaveCount(0); // cancel changes nothing
+  await page.getByTestId('bulk-sel-plant').click();
+  await page.getByTestId('bulk-sel-plant-spudroot').click();
+  await page.getByTestId('bulk-confirm').click();
+  await expect(page.getByTestId('toast')).toContainText('Plant 3 tiles');
+  await expect(page.locator('.tile.tile-plot')).toHaveCount(3);
+
+  // Leaving select mode clears the selection.
+  await page.getByTestId('select-toggle').click();
+  await expect(page.locator('.tile.picked')).toHaveCount(0);
+  await expect(page.getByTestId('tile-panel')).toBeHidden();
+
+  await fastForwardUntil(page, () => page.getByTestId('bulk-harvest-all').isVisible());
+  await expect(page.getByTestId('bulk-harvest-all')).toHaveText('Harvest all (3)');
+  await page.getByTestId('bulk-harvest-all').click();
+  await expect(page.getByTestId('bulk-lines')).toContainText('Harvest 3 tiles: +12 🥔 Spudroot');
+  await page.getByTestId('bulk-confirm').click();
+  await expect(page.getByTestId('toast')).toContainText('Harvest 3 tiles: +12 🥔 Spudroot');
+  await expect(page.getByTestId('bulk-harvest-all')).toHaveCount(0);
+  await expect(page.locator('.good', { hasText: /Spudroot ×/ }).filter({ hasNotText: 'seed' }).locator('.good-name')).toHaveText(/×12/);
+});

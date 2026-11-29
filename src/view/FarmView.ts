@@ -6,5 +6,11 @@ export interface FarmView {
   /** Highlights one tile (or none); applied on the next render. */
   setSelected(pos: { x: number; y: number } | null): void;
   onTileTap(cb: (x: number, y: number) => void): void;
+  /** Select mode: taps and pointer drags paint tiles instead of firing `onTileTap`. */
+  setSelectMode(on: boolean): void;
+  /** Highlights the multi-selected tiles (map indices); applied on the next render. */
+  setPicked(picked: ReadonlySet<number>): void;
+  /** Select-mode gesture: `start` on pointer down over a tile, `over` for each further tile dragged across. */
+  onTilePaint(cb: (x: number, y: number, phase: 'start' | 'over') => void): void;
   destroy(): void;
 }
