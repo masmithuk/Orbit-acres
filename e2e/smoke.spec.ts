@@ -72,7 +72,7 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   await expect(kitRow.locator('.good-name')).toHaveText(/×1/);
   await page.getByTestId('chip-turretKit-kepler').click();
   await page.getByTestId('buy-turretKit').click();
-  await expect(page.getByTestId('confirm-dialog')).toContainText(/from Kepler Depot for [\d.]+ — arrives day \d+ \(in 1 days?\)/);
+  await expect(page.getByTestId('confirm-dialog')).toContainText(/from Kepler Depot for [\d.]+ — arrives day \d+ \(in 1 day\)\. Cash after/);
   await page.getByTestId('confirm-buy').click();
   await expect(page.getByTestId('hud-transit')).toHaveText('📦 1 arriving');
   await expect(kitRow.locator('.good-name')).toHaveText(/×1/); // not delivered yet

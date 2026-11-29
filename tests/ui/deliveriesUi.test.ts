@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { newGame } from '../../src/core/newGame';
-import { buyPrice } from '../../src/core/market';
+import { apply } from '../../src/core/apply';
+import { quote, buyPrice } from '../../src/core/market';
 import { describeEvent } from '../../src/ui/eventText';
 import { supplierChips, DEFAULT_SUPPLIER } from '../../src/ui/supplierChips';
 import { nextSelection } from '../../src/ui/contextActions';
@@ -36,5 +37,16 @@ describe('nextSelection', () => {
     expect(nextSelection(null, 1, 2)).toEqual({ x: 1, y: 2 });
     expect(nextSelection({ x: 1, y: 2 }, 3, 4)).toEqual({ x: 3, y: 4 });
     expect(nextSelection({ x: 1, y: 2 }, 1, 2)).toBeNull();
+  });
+});
+
+describe('buy dispatch matches quote', () => {
+  it.each(['kepler', 'orbital', 'core'] as const)('order from %s uses quote paid/arrivesDay', (supplier) => {
+    const s = { ...newGame(5), cash: 100000 };
+    const q = quote(s, 'turretKit', 2, supplier);
+    const r = apply(s, { type: 'buy', good: 'turretKit', qty: 2, supplier });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.orders.at(-1)).toMatchObject({ paid: q.total, arrivesDay: q.arrivesDay, supplier });
+    expect(r.state.cash).toBeCloseTo(s.cash - q.total);
   });
 });

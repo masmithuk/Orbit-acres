@@ -109,6 +109,8 @@ describe('deserialize hardening', () => {
     const withOrder = (o: object) => (d: Record<string, unknown>) => (d.orders = [o]);
     for (const qty of [0, -1, 1.5, NaN]) corrupt(withOrder({ ...order, qty }));
     corrupt(withOrder({ ...order, supplier: 'nope' }));
+    corrupt(withOrder({ ...order, arrivesDay: 'x' }));
+    corrupt(withOrder({ ...order, paid: '5' }));
     const d = base();
     d.orders = [order];
     expect('state' in deserialize(JSON.stringify(d))).toBe(true);

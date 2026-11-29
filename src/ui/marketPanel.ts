@@ -91,12 +91,11 @@ export function createMarketPanel(): MarketPanel {
           h('span', { class: `chg ${arrow === '↑' ? 'up' : arrow === '↓' ? 'down' : ''}` }, `${arrow} ${Math.abs(pct).toFixed(1)}%`),
           forecast ? h('span', { class: 'fc', title: 'Next-day trend' }, TREND[forecastTrend(state, good)]) : null,
         ),
-        sellOnly ? null : h('div', { class: 'chips', role: 'radiogroup', 'aria-label': 'Supplier' },
+        sellOnly ? null : h('div', { class: 'chips', role: 'group', 'aria-label': 'Supplier' },
           ...supplierChips(state, good).map((c) =>
             h('button', {
               class: `chip${c.id === sup ? ' on' : ''}`,
-              role: 'radio',
-              'aria-checked': c.id === sup ? 'true' : 'false',
+              'aria-pressed': c.id === sup ? 'true' : 'false',
               'data-testid': `chip-${good}-${c.id}`,
               onClick: () => { suppliers.set(good, c.id); draw(state, dispatch, prevPrices, confirm); },
             }, h('span', { class: 'chip-name' }, c.name), h('span', null, `${c.price} · ${c.day}`)))),
@@ -109,7 +108,7 @@ export function createMarketPanel(): MarketPanel {
         h('div', { class: 'good-btns' },
           q === null ? null : btn(`Buy ${n} · ${money(q.total)}`, { disabled: n > maxBuy, 'data-testid': `buy-${good}` }, () =>
             confirm(
-              `Buy ${n} × ${name} from ${findSupplier(sup)!.name} for ${money(q.total)} — arrives day ${q.arrivesDay} (in ${q.arrivesDay - state.day} days). Cash after: ${money(state.cash - q.total)}`,
+              `Buy ${n} × ${name} from ${findSupplier(sup)!.name} for ${money(q.total)} — arrives day ${q.arrivesDay} (in ${q.arrivesDay - state.day} ${q.arrivesDay - state.day === 1 ? 'day' : 'days'}). Cash after: ${money(state.cash - q.total)}`,
               () => trade({ type: 'buy', good, qty: n, supplier: sup })), 'qty trade'),
           btn(`Sell ${sellN || n} · ${money((sellN || n) * sell)}`, { disabled: held < 1, 'data-testid': `sell-${good}` }, () =>
             trade({ type: 'sell', good, qty: sellN }), 'qty trade'),

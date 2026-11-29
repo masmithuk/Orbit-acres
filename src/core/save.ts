@@ -8,7 +8,7 @@ function validOrder(o: unknown): boolean {
   if (typeof o !== 'object' || o === null) return false;
   const x = o as Record<string, unknown>;
   return (
-    typeof x.id === 'number' && Number.isInteger(x.qty) && (x.qty as number) > 0 && typeof x.arrivesDay === 'number' && typeof x.paid === 'number' &&
+    typeof x.id === 'number' && Number.isInteger(x.qty) && (x.qty as number) > 0 && Number.isFinite(x.arrivesDay) && Number.isFinite(x.paid) &&
     typeof x.supplier === 'string' && findSupplier(x.supplier as SupplierId) !== undefined &&
     typeof x.good === 'string' && Object.hasOwn(config.market.basePrices, x.good)
   );
