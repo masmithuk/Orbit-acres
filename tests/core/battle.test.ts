@@ -140,9 +140,9 @@ describe('battle', () => {
     for (const t of s.map.tiles) if (t.structure?.type === 'fence') expect(t.structure.hp).toBe(30);
   });
 
-  it('turrets do not hurt flyers; drones do', () => {
+  it('turrets hit flyers at half damage; drones at full', () => {
     const turret = battleStep(withAliens(struct(newGame(1), 1, 1, 'turret'), [alien(1, 'flyer', 0, 0)]));
-    expect(battle(turret).aliens[0]?.hp).toBe(8);
+    expect(battle(turret).aliens[0]?.hp).toBe(8 - 3);
     const drone = battleStep(withAliens(struct(newGame(1), 1, 1, 'drone'), [alien(1, 'flyer', 0, 0)]));
     expect(battle(drone).aliens[0]?.hp).toBe(8 - 4);
   });
@@ -410,5 +410,21 @@ describe('UAT10 bug: every map-edge tile walled', () => {
       expect(() => { r = resolveBattle(startBattle(c)); }).not.toThrow();
       expect(r && battle(r).done).toBe(true);
     }
+  });
+});
+
+describe('flyers leave after eating', () => {
+  it('a flyer leaves once it has eaten eatsThenLeaves crops', () => {
+    let s = crop(crop(newGame(1), 2, 2), 3, 3);
+    s = withAliens(s, [{ ...alien(1, 'flyer', 2, 2), ate: 1 }]);
+    const n = battleStep(s);
+    expect(battle(n).losses.cropsEaten).toBe(1);
+    expect(battle(n).aliens).toEqual([]);
+    expect(battle(n).fled).toEqual([1]);
+    expect(cropCount(n)).toBe(cropCount(s) - 1);
+  });
+  it('a hungry flyer stays after its first crop', () => {
+    const s = withAliens(crop(crop(newGame(1), 2, 2), 3, 3), [alien(1, 'flyer', 2, 2)]);
+    expect(battle(battleStep(s)).aliens[0]?.ate).toBe(1);
   });
 });

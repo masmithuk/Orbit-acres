@@ -42,8 +42,8 @@ describe('goodInfo', () => {
     expect(goodInfo(withTech('reinforcedFence'), 'fencePart').stats).toBe('Builds a fence · HP 60 · blocks walkers');
   });
   it('turret kit damage follows turretMk2', () => {
-    expect(goodInfo(s0, 'turretKit').stats).toBe('Builds a turret · range 3 · damage 6 · hits walkers & raiders');
-    expect(goodInfo(withTech('turretMk2'), 'turretKit').stats).toBe('Builds a turret · range 3 · damage 9 · hits walkers & raiders');
+    expect(goodInfo(s0, 'turretKit').stats).toBe('Builds a turret · range 3 · damage 6 · half damage to flyers');
+    expect(goodInfo(withTech('turretMk2'), 'turretKit').stats).toBe('Builds a turret · range 3 · damage 9 · half damage to flyers');
   });
   it('drone kit, with research gate', () => {
     expect(goodInfo(s0, 'droneKit').stats).toBe('Builds a drone pad · anti-air · hits flyers only · range 4 · damage 4 · needs Drones research');
@@ -61,9 +61,9 @@ describe('goodInfo', () => {
 import { structureInfo } from '../../src/ui/goodInfo';
 describe('structureInfo (built tiles)', () => {
   it('turret: name, range, damage, hp x/max', () => {
-    expect(structureInfo(s0, 'turret', 25)).toBe('Turret Lv1/3 · range 3 · damage 6/step · hits walkers & raiders · hp 25/40');
-    expect(structureInfo(s0, 'turret', 55, 2)).toBe('Turret Lv2/3 · range 3 · damage 9/step · hits walkers & raiders · hp 55/55');
-    expect(structureInfo(withTech('turretMk2'), 'turret', 40)).toBe('Turret Lv1/3 · range 3 · damage 9/step · hits walkers & raiders · hp 40/40');
+    expect(structureInfo(s0, 'turret', 25)).toBe('Turret Lv1/3 · range 3 · damage 6/step · flyers 3 · hp 25/40');
+    expect(structureInfo(s0, 'turret', 55, 2)).toBe('Turret Lv2/3 · range 3 · damage 9/step · flyers 4.5 · hp 55/55');
+    expect(structureInfo(withTech('turretMk2'), 'turret', 40)).toBe('Turret Lv1/3 · range 3 · damage 9/step · flyers 4.5 · hp 40/40');
   });
   it('drone pad and fence', () => {
     expect(structureInfo(s0, 'drone', 20)).toBe('Drone pad Lv1/3 · anti-air · hits flyers only · range 4 · damage 4/step · hp 20/20');

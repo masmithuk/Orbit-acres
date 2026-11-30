@@ -95,7 +95,7 @@ describe('tech queries', () => {
     const s = cash(200, ['betterSeeds']);
     expect(ids(filterTech(s, all, tq({ status: 'owned' })))).toEqual(['betterSeeds']);
     expect(ids(filterTech(s, all, tq({ status: 'available' })))).toEqual(['irrigation', 'landSurvey', 'reinforcedFence', 'drones', 'forecast', 'biggerSilo']);
-    expect(ids(filterTech(s, all, tq({ status: 'affordable' })))).toEqual(['reinforcedFence', 'forecast']);
+    expect(ids(filterTech(s, all, tq({ status: 'affordable' })))).toEqual(['reinforcedFence', 'drones', 'forecast']);
     expect(ids(filterTech(s, all, tq({ status: 'locked' })))).toEqual(['exoticCrops', 'turretMk2', 'autoRepair', 'lowFees', 'ticketLicence']);
   });
   it('branch toggles hide branches', () => {
@@ -104,11 +104,8 @@ describe('tech queries', () => {
   });
   it('sorts: cost asc/desc and name, ties stable', () => {
     const c = ids(sortTech(base, all, tq({ sort: 'costAsc' })));
-    expect(c.slice(0, 3)).toEqual(['betterSeeds', 'reinforcedFence', 'forecast']);
+    expect(c.slice(0, 3)).toEqual(['betterSeeds', 'drones', 'reinforcedFence']);
     expect(ids(sortTech(base, all, tq({ sort: 'costDesc' })))[0]).toBe('ticketLicence');
-    // 300: irrigation (farming) before drones (defence) -> stable
-    const d = ids(sortTech(base, all, tq({ sort: 'costDesc' })));
-    expect(d.indexOf('irrigation')).toBeLessThan(d.indexOf('drones'));
     expect(ids(sortTech(base, all, tq({ sort: 'name' })))[0]).toBe('autoRepair');
     expect(ids(sortTech(base, all, tq({})))).toEqual(ids(all));
   });

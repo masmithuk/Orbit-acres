@@ -71,6 +71,8 @@ export interface TowerStats {
   range: number;
   maxHp: number;
   antiAir: boolean;
+  /** Damage per step against flyers when not anti-air (0 = cannot hit them). */
+  airDmg: number;
   /** Cash for the next level, or null at max level. */
   nextCost: number | null;
 }
@@ -89,6 +91,7 @@ export function towerStats(state: GameState, type: StructureType, level = 1): To
     range: c.range + b.range,
     maxHp: maxHp(state, type, level),
     antiAir: c.antiAir === true,
+    airDmg: c.antiAir ? 0 : (c.dmg + b.dmg) * mult * (c.airMult ?? 0),
     nextCost: next ? next.cost : null,
   };
 }

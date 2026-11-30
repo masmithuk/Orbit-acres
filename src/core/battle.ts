@@ -127,7 +127,7 @@ function hit(sim: Sim, from: XY, target: Alien, dmg: number, kind: Shot['kind'])
 }
 
 /** Hits the nearest alien in range (dx²+dy² <= range², ties by id) matching `canHit`. */
-function shoot(sim: Sim, from: XY, range: number, dmg: number, kind: Shot['kind'], canHit: (a: Alien) => boolean) {
+function shoot(sim: Sim, from: XY, range: number, dmg: number, kind: Shot['kind'], canHit: (a: Alien) => boolean): boolean {
   let best: Alien | null = null;
   let bestD = Infinity;
   for (const a of alive(sim)) {
@@ -139,6 +139,7 @@ function shoot(sim: Sim, from: XY, range: number, dmg: number, kind: Shot['kind'
     }
   }
   if (best) hit(sim, from, best, dmg, kind);
+  return best !== null;
 }
 
 function fire(sim: Sim) {
@@ -149,7 +150,10 @@ function fire(sim: Sim) {
     const st = towerStats(sim.state, s.type, levelOf(s));
     if (!st) return;
     const kind = s.type === 'drone' ? 'drone' : 'turret';
-    shoot(sim, [i % sim.map.w, Math.floor(i / sim.map.w)], st.range, st.dmg, kind, (a) => flies(a) === st.antiAir);
+    const at: XY = [i % sim.map.w, Math.floor(i / sim.map.w)];
+    if (shoot(sim, at, st.range, st.dmg, kind, (a) => flies(a) === st.antiAir)) return;
+    // Ground towers with flak: no walker in range, so shoot a flyer at reduced damage.
+    if (st.airDmg > 0) shoot(sim, at, st.range, st.airDmg, kind, flies);
   });
   if (sim.b.neighbourStepsLeft > 0) {
     const fh = farmhouseAt(sim.map);
@@ -201,6 +205,12 @@ function attackTargets(sim: Sim) {
       setTile(sim, a.x, a.y, { kind: 'cleared' });
       sim.b.losses.cropsEaten += 1;
       recordLoss(sim, { kind: 'crop', by: a.type });
+      a.ate = (a.ate ?? 0) + 1;
+      const cap = config.aliens[a.type].eatsThenLeaves;
+      if (cap !== undefined && a.ate >= cap) {
+        a.hp = 0; // leaves with a full belly
+        sim.b.fled.push(a.id);
+      }
     } else if (kind) {
       damageStructure(sim, a.x, a.y, config.aliens[a.type].dmg, a.type);
     }

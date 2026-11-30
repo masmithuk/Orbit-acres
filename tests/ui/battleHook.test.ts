@@ -7,8 +7,8 @@ import { resolveBattle } from '../../src/core/battle';
 
 describe('describeEvent', () => {
   it('describes a wave warning with counts', () => {
-    const t = describeEvent({ kind: 'waveWarning', wave: { index: 2, day: 9, aliens: [{ type: 'grunt', count: 4 }, { type: 'flyer', count: 1 }] } });
-    expect(t).toBe('Wave 2 in 3 days: 4 grunts, 1 flyer');
+    const t = describeEvent({ kind: 'waveWarning', wave: { index: 4, day: 9, aliens: [{ type: 'grunt', count: 4 }, { type: 'flyer', count: 1 }] } });
+    expect(t).toBe('Wave 4 in 3 days: 4 grunts, 1 flyer');
   });
 });
 

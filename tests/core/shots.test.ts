@@ -41,12 +41,14 @@ describe('BattleState.shots (UAT12)', () => {
     expect(n.battle!.aliens.find((a) => a.id === 4)).toBeUndefined();
   });
 
-  it('drone pads shoot flyers only (kind drone); turrets never shoot flyers', () => {
+  it('drone pads shoot flyers only; turrets prefer walkers and only shoot flyers with no walker in range', () => {
     let s = struct(struct(newGame(1), 3, 3, 'drone'), 12, 12, 'turret');
-    s = battleWith(s, [alien(1, 'grunt', 3, 4), alien(2, 'flyer', 12, 13)]);
+    s = battleWith(s, [alien(1, 'grunt', 3, 4), alien(2, 'flyer', 12, 13), alien(3, 'grunt', 12, 14)]);
     const n = battleStep(s);
     expect(shotsOf(n, 'drone')).toEqual([]);
-    expect(shotsOf(n, 'turret')).toEqual([]);
+    expect(shotsOf(n, 'turret').map((x) => x.targetId)).toEqual([3]);
+    const solo = battleStep(battleWith(struct(newGame(1), 12, 12, 'turret'), [alien(2, 'flyer', 12, 13)]));
+    expect(shotsOf(solo, 'turret').map((x) => x.targetId)).toEqual([2]);
     const m = battleStep(battleWith(struct(newGame(1), 3, 3, 'drone'), [alien(2, 'flyer', 5, 3)]));
     expect(shotsOf(m, 'drone')).toEqual([{ from: [3, 3], to: [5, 3], kind: 'drone', targetId: 2, killed: false }]);
   });

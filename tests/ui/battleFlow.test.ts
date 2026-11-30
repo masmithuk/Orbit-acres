@@ -39,7 +39,8 @@ describe('guidance text', () => {
     const w = (index: number) => ({ index, day: 9, aliens: [{ type: 'grunt' as const, count: 3 }] });
     expect(describeWave(w(1), 3)).toContain(config.guidance.wave1);
     expect(describeWave(w(3), 3)).toContain('Flyers ignore fences — research Drones.');
-    expect(describeWave(w(2), 3)).toBe('Wave 2 in 3 days: 3 grunts');
+    expect(describeWave(w(2), 3)).toBe(`Wave 2 in 3 days: 3 grunts. ${config.guidance.flyerSoon}`);
+    expect(describeWave(w(4), 3)).toBe('Wave 4 in 3 days: 3 grunts');
   });
   it('low-funds warning text and trigger', () => {
     expect(config.guidance.lowFunds).toBe('Low funds: sell goods or plant now — you lose if broke at day end.');

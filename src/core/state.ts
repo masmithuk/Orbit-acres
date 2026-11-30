@@ -57,6 +57,8 @@ export interface Alien {
   hp: number;
   /** Tiles still to walk, ending at the target. Empty when standing on the target (or idle). */
   path: [number, number][];
+  /** Crops eaten this battle (flyers leave after config.aliens[type].eatsThenLeaves). */
+  ate?: number;
 }
 /** One battle loss, with the alien type that caused it; used to build `losses.cause`. */
 export interface BattleLossEvent {

@@ -108,6 +108,7 @@ describe('wave guidance text', () => {
     const { waveHint } = await import('../../src/core/waves');
     expect(waveHint(1)).toBe('Build turrets; drones stop flyers.');
     expect(waveHint(3)).toBe('Flyers ignore fences — research Drones.');
-    expect(waveHint(2)).toBe('');
+    expect(waveHint(2)).toBe(config.guidance.flyerSoon);
+    expect(waveHint(4)).toBe('');
   });
 });

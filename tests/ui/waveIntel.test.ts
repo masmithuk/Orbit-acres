@@ -23,7 +23,7 @@ describe('waveIntel', () => {
     expect(w.towers[0]).toMatchObject({ type: 'turret', level: 1, dmg: 6, next: { dmg: 9 } });
     expect(w.towers[1]).toMatchObject({ type: 'drone', level: 3, nextCost: null, next: null });
     expect(w.groundDps).toBe(6);
-    expect(w.airDps).toBe(w.towers[1]!.dmg);
+    expect(w.airDps).toBe(w.towers[1]!.dmg + 3); // drone + turret at half
   });
 });
 

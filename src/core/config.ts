@@ -33,6 +33,8 @@ export interface StructureConfig {
   range?: number;
   dmg?: number;
   antiAir?: boolean;
+  /** Ground towers only: damage multiplier against flyers, used when no walker is in range. */
+  airMult?: number;
 }
 
 export interface AlienConfig {
@@ -40,8 +42,10 @@ export interface AlienConfig {
   /** Tiles moved per battle step. */
   speed: number;
   dmg: number;
-  /** Flyers ignore fences and terrain, and only drones (and the farmer) can hit them. */
+  /** Flyers ignore fences and terrain. Drones hit them fully; turrets at `airMult`. */
   flies: boolean;
+  /** Leaves the field after eating this many crops. */
+  eatsThenLeaves?: number;
 }
 
 export type TechBranch = 'farming' | 'defence' | 'trade';
@@ -64,7 +68,7 @@ const tech = {
   landSurvey: { cost: 250, requires: [], branch: 'farming', name: 'Land Survey', desc: 'Clearing costs 50% less.' },
   reinforcedFence: { cost: 200, requires: [], branch: 'defence', name: 'Reinforced Fence', desc: 'Fences have double hp.' },
   turretMk2: { cost: 400, requires: ['reinforcedFence'], branch: 'defence', name: 'Turret Mk2', desc: 'Turret damage +50%.' },
-  drones: { cost: 300, requires: [], branch: 'defence', name: 'Drones', desc: 'Unlocks building drones.' },
+  drones: { cost: 150, requires: [], branch: 'defence', name: 'Drones', desc: 'Unlocks building drones.' },
   autoRepair: { cost: 500, requires: ['turretMk2'], branch: 'defence', name: 'Auto Repair', desc: 'Structures heal 25% of max hp after a wave.' },
   forecast: { cost: 200, requires: [], branch: 'trade', name: 'Forecast', desc: 'Shows the next-day price trend.' },
   biggerSilo: { cost: 250, requires: [], branch: 'trade', name: 'Bigger Silo', desc: '+100 silo capacity.' },
@@ -140,6 +144,7 @@ export const config = {
     landing: (day: number) => `Aliens land on day ${day}. Buy a turret kit, then tap a cleared ▫️ tile → Build turret.`,
     wave1: 'Build turrets; drones stop flyers.',
     flyerWave: 'Flyers ignore fences — research Drones.',
+    flyerSoon: 'Flyers start next wave — research Drones (turrets only do half damage to them).',
     lowFunds: 'Low funds: sell goods or plant now — you lose if broke at day end.',
   },
   clearCost: 20,
@@ -164,7 +169,7 @@ export const config = {
     farmhouse: { hp: 100 },
     silo: { hp: 60, part: 'siloKit' },
     fence: { hp: 30, part: 'fencePart' },
-    turret: { hp: 40, part: 'turretKit', range: 3, dmg: 6 },
+    turret: { hp: 40, part: 'turretKit', range: 3, dmg: 6, airMult: 0.5 },
     drone: { hp: 20, part: 'droneKit', range: 4, dmg: 4, antiAir: true },
   } satisfies Record<StructureType, StructureConfig> as Record<StructureType, StructureConfig>,
   /**
@@ -183,7 +188,7 @@ export const config = {
   } as Partial<Record<StructureType, { cost: number; dmg: number; range: number; hp: number }[]>>,
   aliens: {
     grunt: { hp: 12, speed: 1, dmg: 4, flies: false },
-    flyer: { hp: 8, speed: 1, dmg: 3, flies: true },
+    flyer: { hp: 8, speed: 1, dmg: 3, flies: true, eatsThenLeaves: 2 },
     raider: { hp: 15, speed: 1, dmg: 6, flies: false },
   } satisfies Record<AlienType, AlienConfig> as Record<AlienType, AlienConfig>,
   battle: {

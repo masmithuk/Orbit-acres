@@ -25,7 +25,7 @@ describe('build', () => {
   });
   it('config values', () => {
     expect(config.structures.fence).toEqual({ hp: 30, part: 'fencePart' });
-    expect(config.structures.turret).toEqual({ hp: 40, part: 'turretKit', range: 3, dmg: 6 });
+    expect(config.structures.turret).toEqual({ hp: 40, part: 'turretKit', range: 3, dmg: 6, airMult: 0.5 });
     expect(config.structures.drone).toEqual({ hp: 20, part: 'droneKit', range: 4, dmg: 4, antiAir: true });
     expect(config.demolishRefund).toBe(0.5);
   });

@@ -29,6 +29,7 @@ export function waveAliens(state: GameState, index: number): WaveSpec['aliens'] 
 export function waveHint(index: number): string {
   if (index === 1) return config.guidance.wave1;
   if (index === config.waves.flyerFromWave) return config.guidance.flyerWave;
+  if (index === config.waves.flyerFromWave - 1) return config.guidance.flyerSoon;
   return '';
 }
 

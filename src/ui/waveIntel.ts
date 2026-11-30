@@ -5,7 +5,7 @@ import type { AlienType, GameState, StructureType } from '../core/state';
 
 const TARGETS: Record<AlienType, string> = {
   grunt: 'Walks; eats crops, then silo, then farmhouse. Chews through fences.',
-  flyer: 'Flies over fences. Only drones and the farmer can hit it.',
+  flyer: 'Flies over fences; eats 2 crops then leaves. Drones hit it fully, turrets at half damage.',
   raider: 'Tough walker; goes straight for silos, then the farmhouse.',
 };
 
@@ -30,6 +30,7 @@ export interface TowerIntel {
   hp: number;
   maxHp: number;
   antiAir: boolean;
+  airDmg: number;
   nextCost: number | null;
   /** Stats at the next level (null when maxed). */
   next: { dmg: number; range: number; maxHp: number } | null;
@@ -47,7 +48,7 @@ export interface WaveIntel {
   groundHp: number;
   airHp: number;
   towers: TowerIntel[];
-  /** Total tower damage per battle step against walkers / flyers (if every tower had a target). */
+  /** Total tower damage per battle step against walkers / flyers (turrets count at half vs flyers). */
   groundDps: number;
   airDps: number;
   warnings: string[];
@@ -85,18 +86,20 @@ export function waveIntel(state: GameState): WaveIntel {
       hp: s.hp,
       maxHp: st.maxHp,
       antiAir: st.antiAir,
+      airDmg: st.airDmg,
       nextCost: st.nextCost,
       next: nx ? { dmg: nx.dmg, range: nx.range, maxHp: nx.maxHp } : null,
     });
   });
   const sumHp = (fly: boolean) => aliens.filter((a) => a.flies === fly).reduce((n, a) => n + a.hp * a.count, 0);
-  const sumDps = (air: boolean) => towers.filter((t) => t.antiAir === air).reduce((n, t) => n + t.dmg, 0);
+  const sumDps = (air: boolean) =>
+    towers.reduce((n, t) => n + (air ? (t.antiAir ? t.dmg : t.airDmg) : t.antiAir ? 0 : t.dmg), 0);
   const groundHp = sumHp(false);
   const airHp = sumHp(true);
   const groundDps = sumDps(false);
   const airDps = sumDps(true);
   const warnings: string[] = [];
-  if (airHp > 0 && airDps === 0) warnings.push('Flyers incoming and no drones: only the farmer can hit them.');
+  if (airHp > 0 && !towers.some((t) => t.antiAir)) warnings.push('Flyers incoming and no drones: turrets only do half damage to them. Research Drones.');
   if (groundHp > 0 && groundDps === 0) warnings.push('No turrets: walkers will reach your crops.');
   return { index: w.index, daysLeft, forecast, inBattle, aliens, remaining, groundHp, airHp, towers, groundDps, airDps, warnings };
 }
