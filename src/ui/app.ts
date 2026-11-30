@@ -105,7 +105,9 @@ export function startApp(root: HTMLElement): void {
   view.onTilePaint(paintTile);
 
   root.replaceChildren(
-    h('div', { class: 'game' }, hud, board, legend, bulkBar, tilePanel, battleBar.el, ticker.strip, nextDay, h('div', { class: 'tabs' }, ...tabBtns), panel),
+    h('div', { class: 'game' },
+      h('div', { class: 'map-col' }, board, legend),
+      h('div', { class: 'side-col' }, hud, bulkBar, tilePanel, battleBar.el, ticker.strip, nextDay, h('div', { class: 'tabs' }, ...tabBtns), panel)),
     toast,
     overlay,
   );
