@@ -1,7 +1,7 @@
 import { apply } from './apply';
 import { config } from './config';
 import { inLandingZone, tileAt } from './farm';
-import { maxHp } from './structures';
+import { levelOf, maxHp } from './structures';
 import type { Action, CropId, GameState, StructureType } from './state';
 
 export { summarizeBatch } from './batchSummary';
@@ -80,7 +80,7 @@ export function harvestActions(state: GameState, tiles: TilePos[]): Action[] {
 
 /** Damaged structures among `tiles`: the farmhouse first, then tile order. */
 export function repairActions(state: GameState, tiles: TilePos[]): Action[] {
-  const damaged = pick(state, tiles, (t) => t.structure !== undefined && t.structure.hp < maxHp(state, t.structure.type));
+  const damaged = pick(state, tiles, (t) => t.structure !== undefined && t.structure.hp < maxHp(state, t.structure.type, levelOf(t.structure)));
   const isHouse = (p: TilePos) => tileAt(state.map, p.x, p.y)?.structure?.type === 'farmhouse';
   return [...damaged.filter(isHouse), ...damaged.filter((p) => !isHouse(p))].map(({ x, y }) => ({ type: 'repair', x, y }));
 }

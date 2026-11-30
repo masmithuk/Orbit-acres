@@ -1,6 +1,6 @@
 import { config } from '../core/config';
 import { perSiloCapacity } from '../core/storage';
-import { maxHp } from '../core/structures';
+import { maxHp, towerStats } from '../core/structures';
 import { TECH_GATED_GOODS, techModifiers } from '../core/tech';
 import type { CropId, GameState, GoodId, StructureType } from '../core/state';
 
@@ -42,16 +42,16 @@ export function goodInfo(state: GameState, good: GoodId): { flavour: string; sta
   return { flavour, stats };
 }
 
-/** Stats line for a built structure tile ("Turret · range 3 · damage 6 · hp 25/40"); empty for the farmhouse. */
-export function structureInfo(state: GameState, type: StructureType, hp: number): string {
-  const m = techModifiers(state);
-  const { turret, drone } = config.structures;
-  const tail = `hp ${hp}/${maxHp(state, type)}`;
+/** Stats line for a built structure tile ("Turret Lv1 · range 3 · damage 6 · hp 25/40"); empty for the farmhouse. */
+export function structureInfo(state: GameState, type: StructureType, hp: number, level = 1): string {
+  const tail = `hp ${hp}/${maxHp(state, type, level)}`;
+  const t = towerStats(state, type, level);
+  const lv = t ? ` Lv${level}/${t.maxLevel}` : '';
   switch (type) {
     case 'fence': return `Fence · blocks walkers · ${tail}`;
-    case 'turret': return `Turret · range ${turret.range} · damage ${turret.dmg! * m.turretDmgMult} · ${tail}`;
+    case 'turret': return `Turret${lv} · range ${t!.range} · damage ${t!.dmg}/step · hits walkers & raiders · ${tail}`;
     case 'silo': return `Silo · +${perSiloCapacity(state)} storage · ${tail}`;
-    case 'drone': return `Drone pad · anti-air · hits flyers only · range ${drone.range} · damage ${drone.dmg} · ${tail}`;
+    case 'drone': return `Drone pad${lv} · anti-air · hits flyers only · range ${t!.range} · damage ${t!.dmg}/step · ${tail}`;
     default: return '';
   }
 }

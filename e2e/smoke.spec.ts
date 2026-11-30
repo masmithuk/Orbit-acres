@@ -136,7 +136,9 @@ test('smoke: play a short run, survive a wave, reload and continue', async ({ pa
   await expect(page.locator('.alien-sprite')).not.toHaveCount(0);
   await expect(page.getByTestId('farmer-sprite')).toHaveCount(1);
   await expect(page.locator('.tile', { hasText: /👾|🦇|🦀/ })).toHaveCount(0);
-  await page.getByTestId('battle-speed').click(); // x2
+  await page.getByTestId('battle-pause').click();
+  await expect(page.getByTestId('battle-pause')).toHaveText(/Play/);
+  await page.getByTestId('battle-speed-4').click(); // resumes at x4
 
   // Battle finishes -> results (repelled or lost, either is fine).
   await expect(page.getByTestId('results')).toBeVisible({ timeout: 30_000 });

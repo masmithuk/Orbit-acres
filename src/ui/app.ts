@@ -12,7 +12,7 @@ import { renderBulkBar, renderBulkPreview, renderSelectionPanel, selectionStatus
 import { bootState, CORRUPT_NOTICE, noticeFor, pickSeed } from './boot';
 import { stepBattleFlow } from './battleFlow';
 import { createBattleBar } from './battleScreen';
-import { actionsForTile, blockedReason, demolishBlockedReason, LANDING_NOTE, nextSelection, unusableReasons } from './contextActions';
+import { actionsForTile, blockedReason, demolishBlockedReason, LANDING_NOTE, nextSelection, unusableReasons, upgradeBlockedReason } from './contextActions';
 import { h } from './dom';
 import { describeEvent } from './eventText';
 import { renderHud } from './hud';
@@ -28,8 +28,10 @@ import { createTechPanel } from './techPanel';
 import { plainName, renderStorageView } from './storageView';
 import { createTicker } from './ticker';
 import type { Action, GameState, GoodId } from '../core/state';
+import { levelOf } from '../core/structures';
+import { createWavePanel } from './wavePanel';
 
-type Tab = 'market' | 'tech' | 'log';
+type Tab = 'market' | 'wave' | 'tech' | 'log';
 
 export function startApp(root: HTMLElement): void {
   const seedParam = Number(new URLSearchParams(location.search).get('seed'));
@@ -37,7 +39,9 @@ export function startApp(root: HTMLElement): void {
   let tab: Tab = 'market';
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
   let battleTimer: ReturnType<typeof setInterval> | undefined;
-  let fast = false;
+  /** Battle speed multiplier (one of config.battle.speeds) and pause flag. */
+  let speed = 1;
+  let paused = false;
   /** Results screen pending for the current finished battle (null when none). */
   let resultsNote: string | null = null;
   let resultsOpen = false;
@@ -76,14 +80,22 @@ export function startApp(root: HTMLElement): void {
       state = r.state;
       render();
     },
-    onSpeed: () => {
-      fast = !fast;
+    onSpeed: (x) => {
+      speed = x;
+      paused = false;
       startTimer();
+      render();
+    },
+    onPause: () => {
+      paused = !paused;
+      if (paused) stopTimer();
+      else startTimer();
       render();
     },
   });
   battleBar.el.hidden = true;
-  const tabBtns = (['market', 'tech', 'log'] as Tab[]).map((t) =>
+  const wavePanel = createWavePanel();
+  const tabBtns = (['market', 'wave', 'tech', 'log'] as Tab[]).map((t) =>
     h('button', { class: 'tab', 'data-tab': t, onClick: () => { tab = t; openMenu = null; render(); } }, t[0]!.toUpperCase() + t.slice(1)),
   );
 
@@ -149,13 +161,15 @@ export function startApp(root: HTMLElement): void {
 
   function startTimer(): void {
     stopTimer();
-    const ms = fast ? config.battle.fastStepMs : config.battle.stepMs;
+    if (paused) return;
+    const ms = Math.round(config.battle.stepMs / speed);
     view.setStepMs(ms);
     battleTimer = setInterval(stepBattle, ms);
   }
 
   /** Wave-start autosave, then animate the battle. */
   function startBattleFlow(): void {
+    paused = false;
     saveGame(state);
     render();
     startTimer();
@@ -329,7 +343,7 @@ export function startApp(root: HTMLElement): void {
     if (!good) return [];
     const info = goodInfo(state, good);
     // Built structures show their own stats (not "Builds a ...", which describes the kit).
-    const stats = t?.structure ? structureInfo(state, t.structure.type, t.structure.hp) : info.stats;
+    const stats = t?.structure ? structureInfo(state, t.structure.type, t.structure.hp, levelOf(t.structure)) : info.stats;
     return [h('p', { class: 'good-info', 'data-testid': 'tile-info' },
       h('span', { class: 'good-flavour' }, info.flavour), h('span', { class: 'good-stats' }, stats))];
   }
@@ -354,6 +368,8 @@ export function startApp(root: HTMLElement): void {
     const why = unusableReasons(state, x, y);
     const noDemolish = demolishBlockedReason(state, x, y);
     if (noDemolish) why.push(noDemolish);
+    const noUpgrade = upgradeBlockedReason(state, x, y);
+    if (noUpgrade) why.push(noUpgrade);
     tilePanel.hidden = false;
     tilePanel.replaceChildren(
       h('h3', null, `(${x}, ${y}) ${describeTile(state, x, y)}`),
@@ -419,7 +435,8 @@ export function startApp(root: HTMLElement): void {
   /** Begins play from `next` (optionally via a finished battle's results screen). */
   function enter(next: GameState, opts: { resumed?: boolean; notice?: string } = {}): void {
     stopTimer();
-    fast = false;
+    speed = 1;
+    paused = false;
     endRecorded = false;
     resultsNote = opts.resumed ? AWAY_NOTE : null;
     resultsOpen = false;
@@ -457,11 +474,14 @@ export function startApp(root: HTMLElement): void {
     const inBattle = state.battle !== null;
     nextDay.toggleAttribute('disabled', state.status !== 'playing' || inBattle);
     battleBar.el.hidden = !inBattle || state.battle?.done === true;
-    if (inBattle) battleBar.update(state, fast);
+    if (inBattle) battleBar.update(state, speed, paused);
     tabBtns.forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
     if (tab === 'market') {
       market.render(state, dispatch, prices.prev(), confirmDialog);
       if (panel.firstChild !== market.el || panel.childNodes.length !== 1) panel.replaceChildren(market.el);
+    } else if (tab === 'wave') {
+      wavePanel.render(state, dispatch);
+      if (panel.firstChild !== wavePanel.el || panel.childNodes.length !== 1) panel.replaceChildren(wavePanel.el);
     } else if (tab === 'tech') {
       techPanel.render(state, dispatch);
       if (panel.firstChild !== techPanel.el || panel.childNodes.length !== 1) panel.replaceChildren(techPanel.el);

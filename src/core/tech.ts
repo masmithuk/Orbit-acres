@@ -71,7 +71,9 @@ export function applyAutoRepair(state: GameState): GameState {
   const tiles = state.map.tiles.map((t) => {
     const s = t.structure;
     if (!s) return t;
-    const max = config.structures[s.type].hp * (s.type === 'fence' ? m.fenceHpMult : 1);
+    const lvl = typeof s.level === 'number' && s.level > 1 ? s.level : 1;
+    const bonus = (config.towerLevels[s.type] ?? []).slice(0, lvl - 1).reduce((n, b) => n + b.hp, 0);
+    const max = config.structures[s.type].hp * (s.type === 'fence' ? m.fenceHpMult : 1) + bonus;
     const hp = Math.min(max, s.hp + max * config.techEffects.autoRepairFrac);
     return { ...t, structure: { ...s, hp } };
   });

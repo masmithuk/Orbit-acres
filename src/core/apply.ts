@@ -1,5 +1,5 @@
 import { clearTile, harvest, plant } from './farm';
-import { build, demolish, repair } from './structures';
+import { build, demolish, repair, upgrade } from './structures';
 import { buy, sell } from './market';
 import { panic } from './battle';
 import { buyTicket, research } from './tech';
@@ -21,6 +21,8 @@ export function apply(state: GameState, action: Action): Result {
       return demolish(state, action);
     case 'repair':
       return repair(state, action);
+    case 'upgrade':
+      return upgrade(state, action);
     case 'buy':
       return buy(state, action);
     case 'sell':

@@ -24,6 +24,8 @@ export interface CropPlot {
 export interface Structure {
   type: StructureType;
   hp: number;
+  /** Tower upgrade level (turret/drone), 1-based; missing = 1. */
+  level?: number;
 }
 export interface Tile {
   kind: 'wild' | 'cleared' | 'plot' | 'structure';
@@ -116,6 +118,7 @@ export type Action =
   | { type: 'build'; x: number; y: number; structure: StructureType }
   | { type: 'demolish'; x: number; y: number }
   | { type: 'repair'; x: number; y: number }
+  | { type: 'upgrade'; x: number; y: number }
   | { type: 'buy'; good: GoodId; qty: number; supplier: SupplierId }
   | { type: 'sell'; good: GoodId; qty: number }
   | { type: 'research'; tech: TechId }

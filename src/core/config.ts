@@ -167,6 +167,20 @@ export const config = {
     turret: { hp: 40, part: 'turretKit', range: 3, dmg: 6 },
     drone: { hp: 20, part: 'droneKit', range: 4, dmg: 4, antiAir: true },
   } satisfies Record<StructureType, StructureConfig> as Record<StructureType, StructureConfig>,
+  /**
+   * Per-tower upgrades. Index 0 is level 2, index 1 level 3. `cost` is cash; dmg/range/hp are
+   * added to the level-1 stats in `structures` (turret dmg is then scaled by Turret Mk2).
+   */
+  towerLevels: {
+    turret: [
+      { cost: 80, dmg: 3, range: 0, hp: 15 },
+      { cost: 180, dmg: 4, range: 1, hp: 15 },
+    ],
+    drone: [
+      { cost: 100, dmg: 2, range: 0, hp: 10 },
+      { cost: 220, dmg: 3, range: 1, hp: 10 },
+    ],
+  } as Partial<Record<StructureType, { cost: number; dmg: number; range: number; hp: number }[]>>,
   aliens: {
     grunt: { hp: 12, speed: 1, dmg: 4, flies: false },
     flyer: { hp: 8, speed: 1, dmg: 3, flies: true },
@@ -174,9 +188,9 @@ export const config = {
   } satisfies Record<AlienType, AlienConfig> as Record<AlienType, AlienConfig>,
   battle: {
     maxSteps: 120,
-    /** UI animation: ms per battle step at normal and x2 speed. */
-    stepMs: 200,
-    fastStepMs: 100,
+    /** UI animation: ms per battle step at x1; the speed buttons divide it. */
+    stepMs: 400,
+    speeds: [1, 2, 4],
     /** UI battle overlay: animation lengths (ms) and the most alien sprites drawn at once. */
     anim: { spawnMs: 250, popMs: 250, fleeMs: 600, tracerMs: 150, flashMs: 150, maxSprites: 60 },
     /** Farmer melee: dmg per step to one alien within `reach` (Manhattan). */

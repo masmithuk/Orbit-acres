@@ -4,7 +4,7 @@ import {
 } from '../core/batch';
 import { config } from '../core/config';
 import { tileAt } from '../core/farm';
-import { maxHp } from '../core/structures';
+import { levelOf, maxHp } from '../core/structures';
 import { techModifiers } from '../core/tech';
 import { h } from './dom';
 import { selectionTiles, type Selection } from './selection';
@@ -117,7 +117,7 @@ export function selectionStatus(state: GameState, tiles: TilePos[]): string[] {
       }
     }
     if (t.structure) {
-      const max = maxHp(state, t.structure.type);
+      const max = maxHp(state, t.structure.type, levelOf(t.structure));
       const cur = structures.get(t.structure.type);
       if (!cur) structures.set(t.structure.type, { n: 1, hp: t.structure.hp, max });
       else structures.set(t.structure.type, { n: cur.n + 1, hp: Math.min(cur.hp, t.structure.hp), max });

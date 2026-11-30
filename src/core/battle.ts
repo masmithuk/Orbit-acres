@@ -3,7 +3,7 @@ import { inLandingZone, tileAt } from './farm';
 import type { XY } from './path';
 import { pick } from './rng';
 import { heldUnits, siloCapacity, trimSilo } from './storage';
-import { techModifiers } from './tech';
+import { levelOf, towerStats } from './structures';
 import type {
   Action,
   Alien,
@@ -143,16 +143,13 @@ function shoot(sim: Sim, from: XY, range: number, dmg: number, kind: Shot['kind'
 
 function fire(sim: Sim) {
   const flies = (a: Alien) => config.aliens[a.type].flies;
-  const turretDmgMult = techModifiers(sim.state).turretDmgMult;
   sim.map.tiles.forEach((t, i) => {
     const s = t.structure;
     if (!s) return;
-    const c = config.structures[s.type];
-    if (c.range === undefined || c.dmg === undefined) return;
-    const antiAir = c.antiAir === true;
-    const dmg = s.type === 'turret' ? c.dmg * turretDmgMult : c.dmg;
+    const st = towerStats(sim.state, s.type, levelOf(s));
+    if (!st) return;
     const kind = s.type === 'drone' ? 'drone' : 'turret';
-    shoot(sim, [i % sim.map.w, Math.floor(i / sim.map.w)], c.range, dmg, kind, (a) => flies(a) === antiAir);
+    shoot(sim, [i % sim.map.w, Math.floor(i / sim.map.w)], st.range, st.dmg, kind, (a) => flies(a) === st.antiAir);
   });
   if (sim.b.neighbourStepsLeft > 0) {
     const fh = farmhouseAt(sim.map);

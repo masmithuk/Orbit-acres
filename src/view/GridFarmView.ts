@@ -1,16 +1,28 @@
 import { inLandingZone } from '../core/farm';
+import { levelOf, towerStats } from '../core/structures';
 import { h } from '../ui/dom';
 import { CROP_EMOJI, STRUCTURE_EMOJI } from '../ui/labels';
-import type { BattleState, GameState, Tile } from '../core/state';
+import type { BattleState, GameMap, GameState, Tile } from '../core/state';
 import { BattleOverlay } from './battleOverlay';
 import type { FarmView } from './FarmView';
 
-function tileGlyph(t: Tile, landing: boolean): string {
-  if (t.kind === 'wild') return landing ? '' : '🌑';
+function tileGlyph(t: Tile): string {
+  if (t.kind === 'wild') return ''; // drawn in CSS (regolith texture)
+  if (t.structure?.type === 'fence') return ''; // drawn in CSS as a joined wall
   if (t.kind === 'cleared') return '▫️';
   if (t.kind === 'plot' && t.crop) return t.crop.ready ? CROP_EMOJI[t.crop.id] : '🌱';
   if (t.structure) return STRUCTURE_EMOJI[t.structure.type];
   return '▫️';
+}
+
+const isFence = (map: GameMap, x: number, y: number): boolean =>
+  x >= 0 && y >= 0 && x < map.w && y < map.h && map.tiles[y * map.w + x]?.structure?.type === 'fence';
+
+/** Wall classes: which sides join a neighbouring fence (n/e/s/w), so runs of fence draw as one wall. */
+export function wallClasses(map: GameMap, x: number, y: number): string {
+  if (!isFence(map, x, y)) return '';
+  const sides: [string, number, number][] = [['n', 0, -1], ['e', 1, 0], ['s', 0, 1], ['w', -1, 0]];
+  return ` wall${sides.filter(([, dx, dy]) => isFence(map, x + dx, y + dy)).map(([s]) => ` j-${s}`).join('')}`;
 }
 
 /** CSS-grid farm: one cell per tile, delegated tap handling, plus a battle overlay for aliens. */
@@ -73,13 +85,16 @@ export class GridFarmView implements FarmView {
       grid.style.setProperty('--rows', String(height));
     }
     const sel = this.selected;
+    // Range preview: the selected tower's reach (circle, dx²+dy² <= range²), not during a battle.
+    const selS = sel && !battle ? tiles[sel.y * w + sel.x]?.structure : undefined;
+    const reach = selS ? towerStats(state, selS.type, levelOf(selS))?.range ?? 0 : 0;
     tiles.forEach((t, i) => {
       const cell = this.cells[i];
       if (!cell) return;
       const x = i % w;
       const y = Math.floor(i / w);
       const landing = inLandingZone(state.map, x, y);
-      const glyph = tileGlyph(t, landing);
+      const glyph = tileGlyph(t);
       const pad = t.structure?.type === 'drone'; // drone pads hover (glyph in its own span so only it moves)
       const span = cell.firstElementChild;
       if (pad) {
@@ -87,7 +102,11 @@ export class GridFarmView implements FarmView {
       } else if (span || cell.textContent !== glyph) {
         cell.textContent = glyph;
       }
-      cell.className = `tile tile-${t.kind}${landing ? ' tile-landing' : ''}${t.crop?.ready ? ' ready' : ''}${sel && sel.x === x && sel.y === y ? ' selected' : ''}${this.picked.has(i) ? ' picked' : ''}`;
+      const s = t.structure;
+      const lvl = s ? levelOf(s) : 1;
+      const wild = t.kind === 'wild' && !landing ? ` wild-v${(x * 7 + y * 13) % 4}` : '';
+      const inRange = sel && reach > 0 && (x - sel.x) ** 2 + (y - sel.y) ** 2 <= reach * reach ? ' in-range' : '';
+      cell.className = `tile tile-${t.kind}${wild}${landing ? ' tile-landing' : ''}${wallClasses(state.map, x, y)}${lvl > 1 ? ` lv${lvl}` : ''}${inRange}${t.crop?.ready ? ' ready' : ''}${sel && sel.x === x && sel.y === y ? ' selected' : ''}${this.picked.has(i) ? ' picked' : ''}`;
     });
     this.overlay.render(w, height, battle);
   }

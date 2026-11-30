@@ -61,11 +61,12 @@ describe('goodInfo', () => {
 import { structureInfo } from '../../src/ui/goodInfo';
 describe('structureInfo (built tiles)', () => {
   it('turret: name, range, damage, hp x/max', () => {
-    expect(structureInfo(s0, 'turret', 25)).toBe('Turret · range 3 · damage 6 · hp 25/40');
-    expect(structureInfo(withTech('turretMk2'), 'turret', 40)).toBe('Turret · range 3 · damage 9 · hp 40/40');
+    expect(structureInfo(s0, 'turret', 25)).toBe('Turret Lv1/3 · range 3 · damage 6/step · hits walkers & raiders · hp 25/40');
+    expect(structureInfo(s0, 'turret', 55, 2)).toBe('Turret Lv2/3 · range 3 · damage 9/step · hits walkers & raiders · hp 55/55');
+    expect(structureInfo(withTech('turretMk2'), 'turret', 40)).toBe('Turret Lv1/3 · range 3 · damage 9/step · hits walkers & raiders · hp 40/40');
   });
   it('drone pad and fence', () => {
-    expect(structureInfo(s0, 'drone', 20)).toBe('Drone pad · anti-air · hits flyers only · range 4 · damage 4 · hp 20/20');
+    expect(structureInfo(s0, 'drone', 20)).toBe('Drone pad Lv1/3 · anti-air · hits flyers only · range 4 · damage 4/step · hp 20/20');
     expect(structureInfo(withTech('reinforcedFence'), 'fence', 30)).toBe('Fence · blocks walkers · hp 30/60');
   });
   it('farmhouse has no info line; silo shows its storage', () => {

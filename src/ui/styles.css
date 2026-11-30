@@ -13,7 +13,38 @@ button:disabled { opacity: 0.4; cursor: default; }
 .hud-low { color: var(--warn); font-weight: 600; font-size: 13px; }
 .farm-grid { display: grid; grid-template-columns: repeat(var(--cols, 16), 1fr); width: var(--board); user-select: none; background: #060912; border-radius: 6px; overflow: hidden; }
 .tile { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: calc(var(--board) / 16 * 0.7); line-height: 1; cursor: pointer; }
-.tile-wild { background: #10141f; }
+.tile { position: relative; }
+/* Wild land: dusty regolith with small craters and grit (4 variants so the map is not a pattern). */
+.tile-wild {
+  --c1: 30% 35%; --c2: 72% 70%; --g1: 65% 22%; --g2: 22% 78%;
+  background:
+    radial-gradient(circle at var(--g1), rgba(190, 170, 150, 0.35) 0 1.2px, transparent 1.6px),
+    radial-gradient(circle at var(--g2), rgba(190, 170, 150, 0.25) 0 1px, transparent 1.4px),
+    radial-gradient(circle at var(--c1), rgba(8, 6, 12, 0.55) 0 14%, rgba(150, 132, 120, 0.22) 15% 19%, transparent 21%),
+    radial-gradient(circle at var(--c2), rgba(8, 6, 12, 0.45) 0 9%, rgba(150, 132, 120, 0.18) 10% 13%, transparent 15%),
+    linear-gradient(135deg, #2b2530, #211c27);
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.35);
+}
+.tile-wild.wild-v1 { --c1: 68% 30%; --c2: 28% 72%; --g1: 20% 25%; --g2: 80% 82%; }
+.tile-wild.wild-v2 { --c1: 50% 60%; --c2: 82% 18%; --g1: 18% 40%; --g2: 60% 88%; background-color: #262029; }
+.tile-wild.wild-v3 { --c1: 25% 75%; --c2: 75% 40%; --g1: 45% 15%; --g2: 85% 60%; }
+.tile-structure { background: #1a2233; }
+/* Walls: a post in the middle plus an arm towards each joined neighbour (j-n/e/s/w), so fence runs read as one wall. */
+.tile.wall::before, .tile.wall::after {
+  content: ''; position: absolute; border-radius: 2px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(100% / 3 - 1px), rgba(0, 0, 0, 0.35) calc(100% / 3 - 1px) calc(100% / 3)),
+    linear-gradient(180deg, #a3a9b8, #6c7385 55%, #4c5262);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.tile.wall::before { top: 32%; bottom: 32%; left: var(--wl, 32%); right: var(--wr, 32%); }
+.tile.wall::after { left: 32%; right: 32%; top: var(--wt, 32%); bottom: var(--wb, 32%); }
+.tile.wall.j-w { --wl: 0; } .tile.wall.j-e { --wr: 0; } .tile.wall.j-n { --wt: 0; } .tile.wall.j-s { --wb: 0; }
+/* Upgraded towers: gold pips (one per level above 1). */
+.tile.lv2::after, .tile.lv3::after { content: '●'; position: absolute; right: 2px; bottom: 0; font-size: 7px; line-height: 1; color: #ffd54a; text-shadow: 0 0 2px #000; letter-spacing: -1px; }
+.tile.lv3::after { content: '●●'; }
+/* Selected tower's range. */
+.tile.in-range { box-shadow: inset 0 0 0 100px rgba(255, 213, 74, 0.13); }
 /* Battle overlay: alien sprites glide between tiles (transform only; no layout work). */
 .farm-wrap { position: relative; width: var(--board); }
 .battle-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: 6px; --step-ms: 200ms; }
@@ -81,6 +112,17 @@ p.good-stats, .modal p.good-stats { font-size: 13px; color: var(--muted); margin
 .toast { pointer-events: none; }
 .battle-bar { background: var(--panel); border: 1px solid var(--warn); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .battle-btns { display: flex; gap: 6px; }
+.play-row .play-btn { flex: 1 1 0; min-width: 0; padding: 0 4px; white-space: nowrap; }
+.play-btn.on { border-color: var(--accent); color: var(--accent); }
+.wave-panel h3 { margin: 4px 0 6px; }
+.intel { width: 100%; border-collapse: collapse; font-size: 13px; }
+.intel th, .intel td { padding: 4px 3px; border-bottom: 1px solid var(--line); text-align: left; }
+.intel .num { text-align: right; font-variant-numeric: tabular-nums; }
+.intel th { color: var(--muted); font-weight: 600; }
+.intel-notes { margin: 6px 0; padding-left: 18px; font-size: 12px; color: var(--muted); }
+.intel-sum { font-size: 13px; margin: 6px 0; }
+.tower-up { min-height: 44px; min-width: 56px; padding: 0 6px; }
+.muted { color: var(--muted); font-size: 12px; }
 .battle-btn { flex: 1; }
 .note { color: var(--warn); }
 .modal h1 { margin: 0 0 8px; }

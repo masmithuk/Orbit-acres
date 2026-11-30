@@ -1,5 +1,5 @@
 import { config } from '../core/config';
-import { maxHp } from '../core/structures';
+import { levelOf, maxHp, towerStats } from '../core/structures';
 import { techModifiers } from '../core/tech';
 import { waveHint } from '../core/waves';
 import type { Action, AlienType, CropId, GameState, GoodId, StructureType, WaveSpec } from '../core/state';
@@ -43,6 +43,16 @@ export function actionLabel(state: GameState, a: Action): string {
       return `Repair (+${config.repair.hpPerKit} hp, 1 kit)`;
     case 'demolish':
       return 'Demolish (refund half)';
+    case 'upgrade': {
+      const s = state.map.tiles[a.y * state.map.w + a.x]?.structure;
+      if (!s) return 'Upgrade';
+      const lvl = levelOf(s);
+      const now = towerStats(state, s.type, lvl);
+      const nxt = towerStats(state, s.type, lvl + 1);
+      if (!now || !nxt) return 'Upgrade';
+      const rng = nxt.range > now.range ? ` · range ${now.range}→${nxt.range}` : '';
+      return `⬆ Upgrade to Lv${lvl + 1} (${now.nextCost} cash): dmg ${now.dmg}→${nxt.dmg}${rng} · hp +${nxt.maxHp - now.maxHp}`;
+    }
     default:
       return a.type;
   }
@@ -58,6 +68,10 @@ export function describeTile(state: GameState, x: number, y: number): string {
     const status = t.crop.ready ? 'ready to harvest' : `growing ${t.crop.growth}/${need}`;
     return `${CROP_EMOJI[t.crop.id]} ${cap(t.crop.id)}, ${status}`;
   }
-  if (t.structure) return `${STRUCTURE_EMOJI[t.structure.type]} ${cap(t.structure.type)}, hp ${t.structure.hp}/${maxHp(state, t.structure.type)}`;
+  if (t.structure) {
+    const lvl = levelOf(t.structure);
+    const tag = towerStats(state, t.structure.type, lvl) ? ` Lv${lvl}` : '';
+    return `${STRUCTURE_EMOJI[t.structure.type]} ${cap(t.structure.type)}${tag}, hp ${t.structure.hp}/${maxHp(state, t.structure.type, lvl)}`;
+  }
   return '';
 }
